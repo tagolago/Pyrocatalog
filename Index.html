@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PyroCatalog – Feuerwerksangebote</title>
+<style>
+:root{color-scheme:dark;--bg:#111722;--panel:#1d293b;--panel2:#26354a;--text:#f5f7fb;--muted:#aeb9ca;--border:#34445b;--accent:#3478f6;--pink:#ee4c9b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:10;min-height:72px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px clamp(12px,4vw,40px);background:rgba(16,21,31,.98);border-bottom:1px solid var(--border)}
+.brand{font-size:1.2rem;font-weight:850;letter-spacing:.02em}
+.brand span{color:var(--accent)}
+.icon-btn,.store-button{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;font-size:1.2rem;cursor:pointer}
+.store-button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.header-actions{justify-self:end}
+.main-button,.add-button{border:0;border-radius:11px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.main-button{padding:11px 15px}
+.main-button:hover,.add-button:hover{filter:brightness(1.1)}
+.cart-count{display:inline-grid;min-width:23px;height:23px;margin-left:5px;place-items:center;border-radius:50%;background:var(--pink);font-size:.8rem}
+main{width:min(1200px,calc(100% - 32px));margin:0 auto;padding:28px 0 48px}
+.hero h1{margin:8px 0;font-size:clamp(1.8rem,5vw,2.7rem)}
+.hero p{margin:0 0 6px;color:var(--muted)}
+.current{margin:0 0 20px;color:#8bb3ff;font-weight:700}
+.notice{margin:18px 0;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--muted);font-size:.92rem}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card{overflow:hidden;border:1px solid var(--border);border-radius:16px;background:var(--panel)}
+.product-art{overflow:hidden;min-height:140px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#354966,transparent 65%),#172131;font-size:3rem}
+.product-art img{width:100%;height:160px;object-fit:contain;background:#fff}
+.card-content{padding:15px}
+.store-name{color:#8bb3ff;font-size:.84rem;font-weight:700}
+.card h2{margin:5px 0 7px;font-size:1.1rem}
+.description{min-height:42px;margin:0 0 13px;color:var(--muted);font-size:.9rem}
+.card-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.price{font-size:1.08rem;font-weight:800}
+.quantity{width:68px;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}
+.add-button{width:100%;padding:10px 12px}
+.empty{padding:18px 0;color:var(--muted)}
+
+dialog{border:1px solid var(--border);background:var(--panel);color:var(--text);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.68)}
+.dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.dialog-header h2{margin:0}
+.store-dialog{width:min(520px,calc(100% - 24px));max-height:85vh;border-radius:18px}
+.store-list{display:grid;gap:8px;max-height:65vh;overflow-y:auto}
+.store-choice{padding:13px 14px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);text-align:left;font:inherit;cursor:pointer}
+.store-choice[aria-pressed="true"]{border-color:var(--accent);background:#203b67}
+
+.list-dialog{position:fixed;inset:0 0 0 auto;width:min(430px,100%);height:100dvh;max-height:100dvh;margin:0;border-radius:18px 0 0 18px;display:flex;flex-direction:column}
+.list-dialog:not([open]){display:none}
+.list-items{flex:1;overflow-y:auto}
+.list-empty{color:var(--muted);padding:12px 0}
+.list-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)}
+.list-row-info strong,.list-row-info small{display:block}
+.list-row-info small{margin-top:4px;color:var(--muted)}
+.list-row-edit{grid-column:1/-1;display:flex;gap:8px}
+.list-row-edit input{min-width:0;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
+.list-row-edit input:focus{border-color:var(--accent);outline:none}
+.item-name{flex:1}
+.item-quantity{width:76px}
+.remove-button{padding:8px 10px;border:1px solid #754257;border-radius:9px;background:#47283a;color:#fff;font:inherit;cursor:pointer}
+.store-head{margin:18px 0 0;padding-bottom:6px;border-bottom:2px solid var(--accent);color:#8bb3ff;font-size:1.05rem}
+.store-sum{display:flex;justify-content:space-between;gap:10px;padding:10px 0 4px;font-weight:800}
+.store-sum small{display:block;color:var(--muted);font-weight:400}
+.list-footer{padding-top:14px;background:var(--panel)}
+.list-total{margin:0 0 14px;font-size:1.15rem;font-weight:800}
+.list-footer-actions{display:flex;gap:9px}
+.list-footer-actions button{flex:1;padding:11px 9px;border:1px solid var(--border);border-radius:10px;background:var(--panel2);color:var(--text);font:inherit;cursor:pointer}
+.list-footer-actions .print-button{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700}
+
+@media(max-width:560px){
+ .brand{font-size:1rem}
+ .main-button{padding:9px 10px;font-size:.88rem}
+ main{width:calc(100% - 24px)}
+ .product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .card-content{padding:11px}
+ .product-art{min-height:110px}
+ .card h2{font-size:1rem}
+ .description{font-size:.82rem}
+ .list-dialog{border-radius:0}
+}
+#printArea{display:none}
+@media print{
+ @page{margin:15mm}
+ html,body{background:#fff!important;color:#000!important;height:auto!important}
+ body>*:not(#printArea){display:none!important}
+ #printArea{display:block;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12pt}
+ #printArea h1{margin:0 0 4px;font-size:18pt}
+ #printArea .pdate{margin:0 0 14px;color:#444;font-size:10pt}
+ #printArea table{width:100%;border-collapse:collapse}
+ #printArea th{padding:6px 4px;border-bottom:2px solid #000;font-size:10pt;text-align:left}
+ #printArea td{padding:6px 4px;border-bottom:1px solid #ccc;vertical-align:top}
+ #printArea tr{break-inside:avoid}
+ #printArea .r{text-align:right;white-space:nowrap}
+ #printArea small{display:block;color:#555;font-size:9pt}
+ #printArea .pstore{margin:0 0 22px;break-inside:avoid}
+ #printArea .pstore h2{margin:0 0 6px;font-size:14pt}
+ #printArea .ptotal{margin:10px 0 0;text-align:right;font-size:14pt;font-weight:700;break-inside:avoid}
+ #printArea .pnote{margin:4px 0 0;text-align:right;color:#555;font-size:9pt}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Pyro<span>Catalog</span></div>
+  <button class="store-button" id="storeButton" type="button" aria-label="Filiale auswählen" title="Filiale auswählen">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18"/><path d="M5 10v10h14V10"/><path d="M3 10l2-6h14l2 6"/><path d="M9 20v-6h6v6"/></svg>
+  </button>
+  <div class="header-actions">
+    <button class="main-button" id="openListButton" type="button">Einkaufsliste <span class="cart-count" id="cartCount">0</span></button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <h1>Feuerwerksangebote entdecken</h1>
+    <p>Wähle oben deine Filiale und füge Produkte zur Einkaufsliste hinzu.</p>
+    <p class="current" id="currentStore">Alle Filialen</p>
+  </section>
+  <p class="notice">Preise laut Prospekten, Stand 08.12.2026. Wo kein Preis steht, folgt er mit dem Prospekt. Preise und Sortiment können je nach Filiale abweichen. Der Verkauf von Feuerwerk der Kategorie F2 ist vom 29. bis 31.12.2026 erlaubt.</p>
+  <section id="products" class="product-grid" aria-live="polite"></section>
+</main>
+
+<dialog class="store-dialog" id="storeDialog">
+  <div class="dialog-header">
+    <h2>Filiale auswählen</h2>
+    <button class="icon-btn" id="closeStoreButton" type="button" aria-label="Schließen">×</button>
+  </div>
+  <div class="store-list" id="storeList"></div>
+</dialog>
+
+<dialog class="list-dialog" id="listDialog">
+  <div class="dialog-header">
+    <h2>Deine Einkaufsliste</h2>
+    <button class="icon-btn" id="closeListButton" type="button" aria-label="Schließen">×</button>
+  </div>
+  <div class="list-items" id="listItems"></div>
+  <div class="list-footer">
+    <div class="list-footer-actions">
+      <button id="clearListButton" type="button">Liste leeren</button>
+      <button class="print-button" id="printButton" type="button">Drucken</button>
+    </div>
+  </div>
+</dialog>
+
+<section id="printArea" aria-hidden="true"></section>
+
+<script>
+const stores = ["Aldi Süd","Lidl","Kaufland","REWE","Norma","Penny","Netto","Rofu","Action"];
+
+// Produkte: Namen von discounterfeuerwerk.de, Preise aus Prospekten (Stand 08.12.2026).
+// price:null zeigt "Preis folgt". Bild einfügen: image:"bilder/produkt.jpg" (ohne Bild wird das Icon gezeigt).
+const products = [
+  {id:1,name:"Weco Wunderkerzen",store:"Aldi Süd",description:"Wunderkerzen, Jugendfeuerwerk F1.",price:1.99,icon:"✨",image:""},
+  {id:2,name:"Weco Knallerbsen",store:"Aldi Süd",description:"Knallerbsen, Jugendfeuerwerk F1.",price:1.99,icon:"🎉",image:""},
+  {id:3,name:"Weco Pyro Kiste",store:"Aldi Süd",description:"Jugendfeuerwerk-Sortiment, F1.",price:4.99,icon:"🎁",image:""},
+  {id:4,name:"Weco Pyro-Superstars",store:"Aldi Süd",description:"Jugendfeuerwerk-Sortiment, F1.",price:8.99,icon:"🎇",image:""},
+  {id:5,name:"Beast",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:6,name:"Cyborg",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:7,name:"Golden Phoenix",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:8,name:"Heavy Metal Reloaded",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:9,name:"Hot Rock",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:10,name:"Hyperion",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:11,name:"Parzival",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:12,name:"Plasma Pulse",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:13,name:"Poison",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:14,name:"Power Circus",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:15,name:"Rowdy",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
+  {id:16,name:"Camelot",store:"Aldi Süd",description:"Raketen von Weco.",price:null,icon:"🚀",image:""},
+  {id:17,name:"Ivanhoe und Viel Glück",store:"Aldi Süd",description:"Raketen von Weco.",price:null,icon:"🚀",image:""},
+  {id:18,name:"Night Hawk",store:"Aldi Süd",description:"Raketen von Weco.",price:null,icon:"🚀",image:""},
+  {id:19,name:"Colour Beast",store:"Aldi Süd",description:"Fontäne von Weco.",price:null,icon:"🌋",image:""},
+  {id:20,name:"Hornito",store:"Aldi Süd",description:"Fontäne von Weco.",price:null,icon:"🌋",image:""},
+  {id:21,name:"Magma Monster",store:"Aldi Süd",description:"Fontäne von Weco.",price:null,icon:"🌋",image:""},
+  {id:22,name:"Euphorica",store:"Aldi Süd",description:"Verbundfeuerwerk von Weco.",price:null,icon:"🎇",image:""},
+  {id:23,name:"Midnight Hunter",store:"Aldi Süd",description:"Verbundfeuerwerk von Weco.",price:null,icon:"🎇",image:""},
+  {id:24,name:"Sky of Diamonds",store:"Aldi Süd",description:"Verbundfeuerwerk von Weco.",price:null,icon:"🎇",image:""},
+  {id:25,name:"Double Power",store:"Aldi Süd",description:"Bombenrohr von Weco.",price:null,icon:"💥",image:""},
+  {id:26,name:"Rainbow Fantasy",store:"Aldi Süd",description:"Sortiment von Weco.",price:null,icon:"🎁",image:""},
+  {id:27,name:"Riesen Wunderkerzen",store:"Aldi Süd",description:"Wunderkerzen von Weco.",price:null,icon:"✨",image:""},
+  {id:28,name:"Schatzinsel",store:"Aldi Süd",description:"Sortiment von Weco.",price:null,icon:"🎁",image:""},
+  {id:29,name:"Weco Wunderkerzen",store:"Lidl",description:"Wunderkerzen laut Lidl-Prospekt KW 48.",price:1.99,icon:"✨",image:""},
+  {id:30,name:"Weco Bengalische Handfackeln",store:"Lidl",description:"Handfackeln laut Lidl-Prospekt KW 48.",price:4.99,icon:"🔥",image:""},
+  {id:31,name:"Weco Little Creatures",store:"Lidl",description:"Jugendfeuerwerk laut Lidl-Prospekt KW 48.",price:4.99,icon:"🎆",image:""}
+];
+
+const $ = id => document.getElementById(id);
+const productContainer = $("products");
+const storeDialog = $("storeDialog");
+const storeList = $("storeList");
+const listDialog = $("listDialog");
+const listItems = $("listItems");
+const cartCount = $("cartCount");
+const currentStore = $("currentStore");
+
+let selectedStore = "";
+const cart = new Map();
+
+const formatPrice = v => new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(v);
+
+/* ---------- Filialauswahl ---------- */
+function fillStoreOptions(){
+  ["",...stores].forEach(store=>{
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "store-choice";
+    b.textContent = store || "Alle Filialen";
+    b.dataset.store = store;
+    b.addEventListener("click",()=>{
+      selectedStore = store;
+      updateStoreButtons();
+      renderProducts();
+      storeDialog.close();
+    });
+    storeList.appendChild(b);
+  });
+  updateStoreButtons();
+}
+
+function updateStoreButtons(){
+  storeList.querySelectorAll(".store-choice").forEach(b=>{
+    b.setAttribute("aria-pressed",String(b.dataset.store === selectedStore));
+  });
+  currentStore.textContent = selectedStore || "Alle Filialen";
+}
+
+/* ---------- Produkte ---------- */
+function renderProducts(){
+  const visible = products.filter(p => !selectedStore || p.store === selectedStore);
+  productContainer.replaceChildren();
+
+  if(!visible.length){
+    const e = document.createElement("p");
+    e.className = "empty";
+    e.textContent = "Für diese Filiale liegen noch keine Prospektpreise vor.";
+    productContainer.appendChild(e);
+    return;
+  }
+
+  visible.forEach(p=>{
+    const card = document.createElement("article");
+    card.className = "card";
+
+    const art = document.createElement("div");
+    art.className = "product-art";
+        if(p.image){
+      const img = document.createElement("img");
+      img.src = p.image;
+      img.alt = p.name;
+      img.loading = "lazy";
+      img.addEventListener("error",()=>{img.remove();art.textContent = p.icon;});
+      art.appendChild(img);
+    }else{
+      art.textContent = p.icon;
+    }
+
+    const content = document.createElement("div");
+    content.className = "card-content";
+
+    const sn = document.createElement("div");
+    sn.className = "store-name";
+    sn.textContent = p.store;
+
+    const title = document.createElement("h2");
+    title.textContent = p.name;
+
+    const desc = document.createElement("p");
+    desc.className = "description";
+    desc.textContent = p.description;
+
+    const bottom = document.createElement("div");
+    bottom.className = "card-bottom";
+
+    const price = document.createElement("span");
+    price.className = "price";
+    price.textContent = p.price == null ? "Preis folgt" : formatPrice(p.price);
+
+    const qty = document.createElement("input");
+    qty.className = "quantity";
+    qty.type = "number";
+    qty.min = "1";
+    qty.value = "1";
+    qty.setAttribute("aria-label","Anzahl für " + p.name);
+
+    const add = document.createElement("button");
+    add.className = "add-button";
+    add.type = "button";
+    add.textContent = "Zur Einkaufsliste hinzufügen";
+    add.addEventListener("click",()=>addToCart(p.id,Number(qty.value)));
+
+    bottom.append(price,qty);
+    content.append(sn,title,desc,bottom,add);
+    card.append(art,content);
+    productContainer.appendChild(card);
+  });
+}
+
+/* ---------- Einkaufsliste ---------- */
+function addToCart(id,quantity){
+  if(!Number.isInteger(quantity) || quantity < 1){
+    alert("Bitte gib eine gültige Anzahl ein.");
+    return;
+  }
+  const product = products.find(p=>p.id === id);
+  if(!product) return;
+  const cur = cart.get(id);
+  cart.set(id,{product,quantity:(cur?.quantity||0)+quantity,name:cur?.name||product.name});
+  renderCart();
+}
+
+function groupByStore(){
+  const g = new Map();
+  for(const [id,item] of cart){
+    const st = item.product.store;
+    if(!g.has(st)) g.set(st,[]);
+    g.get(st).push([id,item]);
+  }
+  return stores.filter(st=>g.has(st)).map(st=>[st,g.get(st)]);
+}
+
+function storeSum(entries){
+  let total = 0, missing = false;
+  for(const [,item] of entries){
+    if(item.product.price == null) missing = true;
+    else total += item.product.price * item.quantity;
+  }
+  return {total,missing};
+}
+
+function renderCart(){
+  listItems.replaceChildren();
+  let count = 0;
+
+  if(cart.size === 0){
+    const e = document.createElement("p");
+    e.className = "list-empty";
+    e.textContent = "Deine Einkaufsliste ist leer.";
+    listItems.appendChild(e);
+  }
+
+  for(const [store,entries] of groupByStore()){
+    const head = document.createElement("h3");
+    head.className = "store-head";
+    head.textContent = store;
+    listItems.appendChild(head);
+
+    for(const [id,item] of entries){
+      count += item.quantity;
+
+      const row = document.createElement("article");
+      row.className = "list-row";
+
+      const info = document.createElement("div");
+      info.className = "list-row-info";
+      const t = document.createElement("strong");
+      t.textContent = item.quantity + " × " + item.name;
+      const d = document.createElement("small");
+      d.textContent = item.product.price == null ? "Preis folgt" : formatPrice(item.product.price) + " pro Stück";
+      info.append(t,d);
+
+      const rm = document.createElement("button");
+      rm.className = "remove-button";
+      rm.type = "button";
+      rm.textContent = "Entfernen";
+      rm.addEventListener("click",()=>{cart.delete(id);renderCart();});
+
+      const edit = document.createElement("div");
+      edit.className = "list-row-edit";
+
+      const nameInput = document.createElement("input");
+      nameInput.className = "item-name";
+      nameInput.type = "text";
+      nameInput.value = item.name;
+      nameInput.setAttribute("aria-label","Name");
+      nameInput.addEventListener("change",()=>{
+        item.name = nameInput.value.trim() || item.product.name;
+        renderCart();
+      });
+
+      const qtyInput = document.createElement("input");
+      qtyInput.className = "item-quantity";
+      qtyInput.type = "number";
+      qtyInput.min = "1";
+      qtyInput.value = item.quantity;
+      qtyInput.setAttribute("aria-label","Anzahl");
+      qtyInput.addEventListener("change",()=>{
+        const q = Number(qtyInput.value);
+        if(Number.isInteger(q) && q >= 1) item.quantity = q;
+        renderCart();
+      });
+
+      edit.append(nameInput,qtyInput);
+      row.append(info,rm,edit);
+      listItems.appendChild(row);
+    }
+
+    const {total,missing} = storeSum(entries);
+    const sum = document.createElement("div");
+    sum.className = "store-sum";
+    const label = document.createElement("span");
+    label.textContent = "Summe " + store;
+    if(missing){
+      const sm = document.createElement("small");
+      sm.textContent = "ohne Artikel mit „Preis folgt“";
+      label.appendChild(sm);
+    }
+    const val = document.createElement("span");
+    val.textContent = formatPrice(total);
+    sum.append(label,val);
+    listItems.appendChild(sum);
+  }
+
+  cartCount.textContent = count;
+}
+
+/* ---------- Drucken ---------- */
+function buildPrintArea(){
+  const area = $("printArea");
+  area.replaceChildren();
+
+  const h = document.createElement("h1");
+  h.textContent = "Einkaufsliste – PyroCatalog";
+  const d = document.createElement("p");
+  d.className = "pdate";
+  d.textContent = new Date().toLocaleDateString("de-DE");
+  area.append(h,d);
+
+  for(const [store,entries] of groupByStore()){
+    const box = document.createElement("section");
+    box.className = "pstore";
+
+    const h2 = document.createElement("h2");
+    h2.textContent = store;
+
+    const table = document.createElement("table");
+    const head = table.createTHead().insertRow();
+    [["Artikel",""],["Menge","r"],["Einzelpreis","r"],["Preis","r"]].forEach(([t,c])=>{
+      const th = document.createElement("th");
+      th.textContent = t;
+      if(c) th.className = c;
+      head.appendChild(th);
+    });
+
+    const body = table.createTBody();
+    for(const [,item] of entries){
+      const price = item.product.price;
+      const row = body.insertRow();
+      row.insertCell().textContent = item.name;
+
+      const c2 = row.insertCell();
+      c2.className = "r";
+      c2.textContent = item.quantity + " ×";
+
+      const c3 = row.insertCell();
+      c3.className = "r";
+      c3.textContent = price == null ? "Preis folgt" : formatPrice(price);
+
+      const c4 = row.insertCell();
+      c4.className = "r";
+      c4.textContent = price == null ? "–" : formatPrice(price * item.quantity);
+    }
+
+    const {total,missing} = storeSum(entries);
+    const t = document.createElement("p");
+    t.className = "ptotal";
+    t.textContent = "Summe " + store + ": " + formatPrice(total);
+    box.append(h2,table,t);
+
+    if(missing){
+      const n = document.createElement("p");
+      n.className = "pnote";
+      n.textContent = "Artikel mit „Preis folgt“ sind nicht enthalten.";
+      box.appendChild(n);
+    }
+    area.appendChild(box);
+  }
+}
+
+function printList(){
+  if(cart.size === 0){
+    alert("Deine Einkaufsliste ist leer.");
+    return;
+  }
+  buildPrintArea();
+  listDialog.close();
+  setTimeout(()=>window.print(),150);
+}
+
+/* ---------- Events ---------- */
+$("storeButton").addEventListener("click",()=>storeDialog.showModal());
+$("closeStoreButton").addEventListener("click",()=>storeDialog.close());
+$("openListButton").addEventListener("click",()=>listDialog.showModal());
+$("closeListButton").addEventListener("click",()=>listDialog.close());
+$("clearListButton").addEventListener("click",()=>{cart.clear();renderCart();});
+$("printButton").addEventListener("click",printList);
+[storeDialog,listDialog].forEach(dlg=>{
+  dlg.addEventListener("click",e=>{if(e.target === dlg) dlg.close();});
+});
+
+fillStoreOptions();
+renderProducts();
+renderCart();
+</script>
+</body>
+</html>
