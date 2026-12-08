@@ -33,6 +33,7 @@ main{width:min(1200px,calc(100% - 32px));margin:0 auto;padding:28px 0 48px}
 .description{min-height:42px;margin:0 0 13px;color:var(--muted);font-size:.9rem}
 .card-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .price{font-size:1.08rem;font-weight:800}
+.oldprice{display:block;color:var(--muted);font-size:.78rem;font-weight:400}
 .quantity{width:68px;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}
 .add-button{width:100%;padding:10px 12px}
 .empty{padding:18px 0;color:var(--muted)}
@@ -117,7 +118,7 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
     <p>Wähle oben deine Filiale und füge Produkte zur Einkaufsliste hinzu.</p>
     <p class="current" id="currentStore">Alle Filialen</p>
   </section>
-  <p class="notice">Preise laut Prospekten, Stand 08.12.2026. Wo kein Preis steht, folgt er mit dem Prospekt. Preise und Sortiment können je nach Filiale abweichen. Der Verkauf von Feuerwerk der Kategorie F2 ist vom 29. bis 31.12.2026 erlaubt.</p>
+  <p class="notice">Wo „Preis folgt“ steht, ist der Preis für 2026/27 noch nicht bekannt. Wenn vorhanden, steht der letzte bekannte Preis darunter. Preise und Sortiment können je nach Filiale abweichen. Der Verkauf von Feuerwerk der Kategorie F2 ist vom 29. bis 31.12.2026 erlaubt.</p>
   <section id="products" class="product-grid" aria-live="polite"></section>
 </main>
 
@@ -143,46 +144,37 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
   </div>
 </dialog>
 
+<script src="daten/aldi-sud.js"></script>
+<script src="daten/lidl.js"></script>
+<script src="daten/kaufland.js"></script>
+<script src="daten/rewe.js"></script>
+<script src="daten/norma.js"></script>
+<script src="daten/penny.js"></script>
+<script src="daten/netto.js"></script>
+<script src="daten/action.js"></script>
 <section id="printArea" aria-hidden="true"></section>
 
 <script>
 const stores = ["Aldi Süd","Lidl","Kaufland","REWE","Norma","Penny","Netto","Rofu","Action"];
 
-// Produkte: Namen von discounterfeuerwerk.de, Preise aus Prospekten (Stand 08.12.2026).
-// price:null zeigt "Preis folgt". Bild einfügen: image:"bilder/produkt.jpg" (ohne Bild wird das Icon gezeigt).
-const products = [
-  {id:1,name:"Weco Wunderkerzen",store:"Aldi Süd",description:"Wunderkerzen, Jugendfeuerwerk F1.",price:1.99,icon:"✨",image:""},
-  {id:2,name:"Weco Knallerbsen",store:"Aldi Süd",description:"Knallerbsen, Jugendfeuerwerk F1.",price:1.99,icon:"🎉",image:""},
-  {id:3,name:"Weco Pyro Kiste",store:"Aldi Süd",description:"Jugendfeuerwerk-Sortiment, F1.",price:4.99,icon:"🎁",image:""},
-  {id:4,name:"Weco Pyro-Superstars",store:"Aldi Süd",description:"Jugendfeuerwerk-Sortiment, F1.",price:8.99,icon:"🎇",image:""},
-  {id:5,name:"Beast",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:6,name:"Cyborg",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:7,name:"Golden Phoenix",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:8,name:"Heavy Metal Reloaded",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:9,name:"Hot Rock",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:10,name:"Hyperion",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:11,name:"Parzival",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:12,name:"Plasma Pulse",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:13,name:"Poison",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:14,name:"Power Circus",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:15,name:"Rowdy",store:"Aldi Süd",description:"Batterie von Weco.",price:null,icon:"🎆",image:""},
-  {id:16,name:"Camelot",store:"Aldi Süd",description:"Raketen von Weco.",price:null,icon:"🚀",image:""},
-  {id:17,name:"Ivanhoe und Viel Glück",store:"Aldi Süd",description:"Raketen von Weco.",price:null,icon:"🚀",image:""},
-  {id:18,name:"Night Hawk",store:"Aldi Süd",description:"Raketen von Weco.",price:null,icon:"🚀",image:""},
-  {id:19,name:"Colour Beast",store:"Aldi Süd",description:"Fontäne von Weco.",price:null,icon:"🌋",image:""},
-  {id:20,name:"Hornito",store:"Aldi Süd",description:"Fontäne von Weco.",price:null,icon:"🌋",image:""},
-  {id:21,name:"Magma Monster",store:"Aldi Süd",description:"Fontäne von Weco.",price:null,icon:"🌋",image:""},
-  {id:22,name:"Euphorica",store:"Aldi Süd",description:"Verbundfeuerwerk von Weco.",price:null,icon:"🎇",image:""},
-  {id:23,name:"Midnight Hunter",store:"Aldi Süd",description:"Verbundfeuerwerk von Weco.",price:null,icon:"🎇",image:""},
-  {id:24,name:"Sky of Diamonds",store:"Aldi Süd",description:"Verbundfeuerwerk von Weco.",price:null,icon:"🎇",image:""},
-  {id:25,name:"Double Power",store:"Aldi Süd",description:"Bombenrohr von Weco.",price:null,icon:"💥",image:""},
-  {id:26,name:"Rainbow Fantasy",store:"Aldi Süd",description:"Sortiment von Weco.",price:null,icon:"🎁",image:""},
-  {id:27,name:"Riesen Wunderkerzen",store:"Aldi Süd",description:"Wunderkerzen von Weco.",price:null,icon:"✨",image:""},
-  {id:28,name:"Schatzinsel",store:"Aldi Süd",description:"Sortiment von Weco.",price:null,icon:"🎁",image:""},
-  {id:29,name:"Weco Wunderkerzen",store:"Lidl",description:"Wunderkerzen laut Lidl-Prospekt KW 48.",price:1.99,icon:"✨",image:""},
-  {id:30,name:"Weco Bengalische Handfackeln",store:"Lidl",description:"Handfackeln laut Lidl-Prospekt KW 48.",price:4.99,icon:"🔥",image:""},
-  {id:31,name:"Weco Little Creatures",store:"Lidl",description:"Jugendfeuerwerk laut Lidl-Prospekt KW 48.",price:4.99,icon:"🎆",image:""}
-];
+// Produkte kommen aus den Dateien im Ordner "daten", Bilder aus dem Ordner "bilder".
+const storeFiles = {"Aldi Süd":"aldi-sud","Lidl":"lidl","Kaufland":"kaufland","REWE":"rewe","Norma":"norma","Penny":"penny","Netto":"netto","Rofu":"rofu","Action":"action"};
+const icons = {"Batterie":"🎆","Raketen":"🚀","Fontäne":"🌋","Verbund":"🎇","Bombenrohr":"💥","Knallkörper":"🧨","Sortiment":"🎁","Sonstiges":"✨"};
+const products = [];
+for(const [store,key] of Object.entries(storeFiles)){
+  ((window.PYRO_DATA || {})[key] || []).forEach(x=>{
+    products.push({
+      id: key + "-" + x.id,
+      name: x.name,
+      store,
+      description: [x.category, x.maker, x.shots ? x.shots + " Schuss" : ""].filter(Boolean).join(" · "),
+      price: x.price == null ? null : x.price,
+      oldPrice: x.oldPrice == null ? null : x.oldPrice,
+      icon: icons[x.category] || "🎆",
+      image: x.image || ""
+    });
+  });
+}
 
 const $ = id => document.getElementById(id);
 const productContainer = $("products");
@@ -232,7 +224,7 @@ function renderProducts(){
   if(!visible.length){
     const e = document.createElement("p");
     e.className = "empty";
-    e.textContent = "Für diese Filiale liegen noch keine Prospektpreise vor.";
+    e.textContent = "Für diese Filiale liegen noch keine Produkte vor.";
     productContainer.appendChild(e);
     return;
   }
@@ -288,6 +280,12 @@ function renderProducts(){
     add.textContent = "Zur Einkaufsliste hinzufügen";
     add.addEventListener("click",()=>addToCart(p.id,Number(qty.value)));
 
+    if(p.price == null && p.oldPrice != null){
+      const old = document.createElement("small");
+      old.className = "oldprice";
+      old.textContent = "Letzter Preis: " + formatPrice(p.oldPrice);
+      price.appendChild(old);
+    }
     bottom.append(price,qty);
     content.append(sn,title,desc,bottom,add);
     card.append(art,content);
