@@ -8,7 +8,7 @@
 :root{color-scheme:dark;--bg:#111722;--panel:#1d293b;--panel2:#26354a;--text:#f5f7fb;--muted:#aeb9ca;--border:#34445b;--accent:#3478f6;--pink:#ee4c9b}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;z-index:10;min-height:72px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px clamp(12px,4vw,40px);background:rgba(16,21,31,.98);border-bottom:1px solid var(--border)}
+header{position:sticky;top:0;z-index:10;min-height:72px;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px clamp(12px,4vw,40px);background:rgba(16,21,31,.98);border-bottom:1px solid var(--border)}
 .brand{font-size:1.2rem;font-weight:850;letter-spacing:.02em}
 .brand span{color:var(--accent)}
 .icon-btn,.store-button{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;font-size:1.2rem;cursor:pointer}
@@ -126,9 +126,6 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 <body>
 <header>
   <div class="brand">Pyro<span>Catalog</span></div>
-  <button class="store-button" id="storeButton" type="button" aria-label="Filiale auswählen" title="Filiale auswählen">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h18"/><path d="M5 10v10h14V10"/><path d="M3 10l2-6h14l2 6"/><path d="M9 20v-6h6v6"/></svg>
-  </button>
   <div class="header-actions">
     <button class="main-button" id="openListButton" type="button">Einkaufsliste <span class="cart-count" id="cartCount">0</span></button>
   </div>
@@ -137,7 +134,7 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 <main>
   <section class="hero">
     <h1>Feuerwerksangebote entdecken</h1>
-    <p>Wähle oben deine Filiale und füge Produkte zur Einkaufsliste hinzu.</p>
+    <p>Wähle unten eine Filiale und füge Produkte zur Einkaufsliste hinzu.</p>
     <p class="current" id="currentStore">Alle Filialen</p>
   </section>
   <p class="notice">Wo „Preis folgt“ steht, ist der Preis für 2026/27 noch nicht bekannt. Wenn vorhanden, steht der letzte bekannte Preis darunter. Preise und Sortiment können je nach Filiale abweichen. Der Verkauf von Feuerwerk der Kategorie F2 ist vom 29. bis 31.12.2026 erlaubt.</p>
@@ -149,13 +146,6 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 
 <dialog class="detail-dialog" id="detailDialog"></dialog>
 
-<dialog class="store-dialog" id="storeDialog">
-  <div class="dialog-header">
-    <h2>Filiale auswählen</h2>
-    <button class="icon-btn" id="closeStoreButton" type="button" aria-label="Schließen">×</button>
-  </div>
-  <div class="store-list" id="storeList"></div>
-</dialog>
 
 <dialog class="list-dialog" id="listDialog">
   <div class="dialog-header">
@@ -187,6 +177,8 @@ const stores = ["Aldi Süd","Lidl","Kaufland","REWE","Norma","Penny","Netto","Ro
 // Produkte kommen aus den Dateien im Ordner "daten", Bilder aus dem Ordner "bilder".
 const storeFiles = {"Aldi Süd":"aldi-sud","Lidl":"lidl","Kaufland":"kaufland","REWE":"rewe","Norma":"norma","Penny":"penny","Netto":"netto","Rofu":"rofu","Action":"action"};
 const icons = {"Batterie":"🎆","Raketen":"🚀","Fontäne":"🌋","Verbund":"🎇","Bombenrohr":"💥","Knallkörper":"🧨","Sortiment":"🎁","Sonstiges":"✨"};
+// Eigene Video-Links pro Artikel (optional): "lidl-709":"https://www.youtube.com/watch?v=..."
+const videoLinks = {};
 const products = [];
 for(const [store,key] of Object.entries(storeFiles)){
   ((window.PYRO_DATA || {})[key] || []).forEach(x=>{
@@ -204,8 +196,6 @@ for(const [store,key] of Object.entries(storeFiles)){
 
 const $ = id => document.getElementById(id);
 const productContainer = $("products");
-const storeDialog = $("storeDialog");
-const storeList = $("storeList");
 const listDialog = $("listDialog");
 const listItems = $("listItems");
 const cartCount = $("cartCount");
@@ -230,13 +220,6 @@ function fillStoreOptions(){
   ["",...stores].forEach(store=>{
     const count = products.filter(p=>!store || p.store === store).length;
 
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "store-choice";
-    b.textContent = store || "Alle Filialen";
-    b.dataset.store = store;
-    b.addEventListener("click",()=>{selectStore(store);storeDialog.close();});
-    storeList.appendChild(b);
 
     const c = document.createElement("button");
     c.type = "button";
@@ -263,7 +246,7 @@ function fillStoreOptions(){
 }
 
 function updateStoreButtons(){
-  document.querySelectorAll(".store-choice,.chip[data-store]").forEach(b=>{
+  document.querySelectorAll(".chip[data-store]").forEach(b=>{
     b.setAttribute("aria-pressed",String(b.dataset.store === selectedStore));
   });
   document.querySelectorAll(".chip[data-kind]").forEach(b=>{
@@ -456,7 +439,18 @@ function openDetail(p){
   });
   add.append(qty,btn);
 
-  detailDialog.append(head,art,sn,price,table,hint,add);
+  let video = null;
+  if(p.category === "Batterie" || p.category === "Verbund"){
+    video = document.createElement("a");
+    video.className = "near";
+    video.target = "_blank";
+    video.rel = "noopener";
+    video.href = videoLinks[p.id] || ("https://www.youtube.com/results?search_query=" +
+      encodeURIComponent([p.name, p.maker, p.category, "Feuerwerk Video"].filter(Boolean).join(" ")));
+    video.textContent = "▶ Video ansehen";
+  }
+
+  detailDialog.append(head,art,sn,price,...(video ? [video] : []),table,hint,add);
   detailDialog.showModal();
 }
 
@@ -652,13 +646,11 @@ function printList(){
 }
 
 /* ---------- Events ---------- */
-$("storeButton").addEventListener("click",()=>storeDialog.showModal());
-$("closeStoreButton").addEventListener("click",()=>storeDialog.close());
 $("openListButton").addEventListener("click",()=>listDialog.showModal());
 $("closeListButton").addEventListener("click",()=>listDialog.close());
 $("clearListButton").addEventListener("click",()=>{cart.clear();renderCart();});
 $("printButton").addEventListener("click",printList);
-[storeDialog,listDialog,detailDialog].forEach(dlg=>{
+[listDialog,detailDialog].forEach(dlg=>{
   dlg.addEventListener("click",e=>{if(e.target === dlg) dlg.close();});
 });
 
