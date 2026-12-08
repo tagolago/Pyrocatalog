@@ -31,6 +31,7 @@ main{width:min(1200px,calc(100% - 32px));margin:0 auto;padding:28px 0 48px}
 .store-name{color:#8bb3ff;font-size:.84rem;font-weight:700}
 .card h2{margin:5px 0 7px;font-size:1.1rem}
 .description{min-height:42px;margin:0 0 13px;color:var(--muted);font-size:.9rem}
+.specs{margin:0 0 12px;color:var(--muted);font-size:.85rem}
 .card-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .price{font-size:1.08rem;font-weight:800}
 .oldprice{display:block;color:var(--muted);font-size:.78rem;font-weight:400}
@@ -60,6 +61,27 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 .item-name{flex:1}
 .item-quantity{width:76px}
 .remove-button{padding:8px 10px;border:1px solid #754257;border-radius:9px;background:#47283a;color:#fff;font:inherit;cursor:pointer}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin:0 0 4px;scrollbar-width:thin}
+.chip{flex:none;padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:var(--panel);color:var(--text);font:inherit;font-size:.92rem;cursor:pointer}
+.chip small{margin-left:5px;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700}
+.chip[aria-pressed="true"] small{color:#dbe7ff}
+.near{display:inline-block;margin:2px 0 18px;padding:9px 14px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:#8bb3ff;font-size:.92rem;text-decoration:none}
+.card{cursor:pointer}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.tag{padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);font-size:.72rem}
+.tag.f1{background:#1d4d3a;color:#bff0d6}
+.tag.reg{background:#4a3a14;color:#ffe3a0}
+.tag.new{background:var(--pink);color:#fff}
+.detail-dialog{width:min(520px,calc(100% - 24px));max-height:92vh;overflow-y:auto;border-radius:18px;padding:18px}
+.detail-art{display:grid;place-items:center;min-height:160px;margin-bottom:12px;border-radius:12px;background:#172131;font-size:4rem;overflow:hidden}
+.detail-art img{width:100%;max-height:300px;object-fit:contain;background:#fff}
+.spec-table{width:100%;border-collapse:collapse;margin:10px 0}
+.spec-table td{padding:8px 4px;border-bottom:1px solid var(--border)}
+.spec-table td:last-child{text-align:right;font-weight:700}
+.hint{margin:6px 0 12px;color:var(--muted);font-size:.85rem}
+.detail-add{display:flex;gap:10px;align-items:center;margin-top:14px}
+.detail-add .add-button{flex:1}
 .store-head{margin:18px 0 0;padding-bottom:6px;border-bottom:2px solid var(--accent);color:#8bb3ff;font-size:1.05rem}
 .store-sum{display:flex;justify-content:space-between;gap:10px;padding:10px 0 4px;font-weight:800}
 .store-sum small{display:block;color:var(--muted);font-weight:400}
@@ -119,8 +141,13 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
     <p class="current" id="currentStore">Alle Filialen</p>
   </section>
   <p class="notice">Wo „Preis folgt“ steht, ist der Preis für 2026/27 noch nicht bekannt. Wenn vorhanden, steht der letzte bekannte Preis darunter. Preise und Sortiment können je nach Filiale abweichen. Der Verkauf von Feuerwerk der Kategorie F2 ist vom 29. bis 31.12.2026 erlaubt.</p>
+  <div class="chips" id="storeChips" aria-label="Filiale wählen"></div>
+  <div class="chips" id="classChips" aria-label="Klasse wählen"></div>
+  <a class="near" id="nearLink" target="_blank" rel="noopener"></a>
   <section id="products" class="product-grid" aria-live="polite"></section>
 </main>
+
+<dialog class="detail-dialog" id="detailDialog"></dialog>
 
 <dialog class="store-dialog" id="storeDialog">
   <div class="dialog-header">
@@ -164,14 +191,13 @@ const products = [];
 for(const [store,key] of Object.entries(storeFiles)){
   ((window.PYRO_DATA || {})[key] || []).forEach(x=>{
     products.push({
-      id: key + "-" + x.id,
-      name: x.name,
-      store,
-      description: [x.category, x.maker, x.shots ? x.shots + " Schuss" : ""].filter(Boolean).join(" · "),
+      id: key + "-" + x.id, name: x.name, store,
+      category: x.category || "", maker: x.maker || "", cls: x.class || "",
+      shots: x.shots || null, caliber: x.caliber || "", duration: x.duration || "",
+      regional: !!x.regional, isNew: !!x.isNew,
       price: x.price == null ? null : x.price,
       oldPrice: x.oldPrice == null ? null : x.oldPrice,
-      icon: icons[x.category] || "🎆",
-      image: x.image || ""
+      icon: icons[x.category] || "🎆", image: x.image || ""
     });
   });
 }
@@ -183,48 +209,115 @@ const storeList = $("storeList");
 const listDialog = $("listDialog");
 const listItems = $("listItems");
 const cartCount = $("cartCount");
+const detailDialog = $("detailDialog");
 const currentStore = $("currentStore");
 
 let selectedStore = "";
+let filterKind = "";
 const cart = new Map();
 
 const formatPrice = v => new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(v);
 
-/* ---------- Filialauswahl ---------- */
+/* ---------- Filialauswahl und Filter ---------- */
+function selectStore(store){
+  selectedStore = store;
+  updateStoreButtons();
+  renderProducts();
+}
+
 function fillStoreOptions(){
+  const chips = $("storeChips");
   ["",...stores].forEach(store=>{
+    const count = products.filter(p=>!store || p.store === store).length;
+
     const b = document.createElement("button");
     b.type = "button";
     b.className = "store-choice";
     b.textContent = store || "Alle Filialen";
     b.dataset.store = store;
-    b.addEventListener("click",()=>{
-      selectedStore = store;
-      updateStoreButtons();
-      renderProducts();
-      storeDialog.close();
-    });
+    b.addEventListener("click",()=>{selectStore(store);storeDialog.close();});
     storeList.appendChild(b);
+
+    const c = document.createElement("button");
+    c.type = "button";
+    c.className = "chip";
+    c.dataset.store = store;
+    c.textContent = store || "Alle";
+    const n = document.createElement("small");
+    n.textContent = count;
+    c.appendChild(n);
+    c.addEventListener("click",()=>selectStore(store));
+    chips.appendChild(c);
+  });
+
+  [["","Alle Klassen"],["F1","F1 (ab 12)"],["F2","F2 (ab 18)"],["regional","Regional"]].forEach(([val,label])=>{
+    const c = document.createElement("button");
+    c.type = "button";
+    c.className = "chip";
+    c.dataset.kind = val;
+    c.textContent = label;
+    c.addEventListener("click",()=>{filterKind = val;updateStoreButtons();renderProducts();});
+    $("classChips").appendChild(c);
   });
   updateStoreButtons();
 }
 
 function updateStoreButtons(){
-  storeList.querySelectorAll(".store-choice").forEach(b=>{
+  document.querySelectorAll(".store-choice,.chip[data-store]").forEach(b=>{
     b.setAttribute("aria-pressed",String(b.dataset.store === selectedStore));
   });
+  document.querySelectorAll(".chip[data-kind]").forEach(b=>{
+    b.setAttribute("aria-pressed",String(b.dataset.kind === filterKind));
+  });
   currentStore.textContent = selectedStore || "Alle Filialen";
+  const near = $("nearLink");
+  near.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((selectedStore || "Feuerwerk Verkauf") + " Filiale");
+  near.textContent = "📍 " + (selectedStore ? selectedStore + " in meiner Nähe" : "Filialen in meiner Nähe");
+}
+
+function specsLine(p){
+  return [p.category, p.maker,
+    p.shots ? p.shots + " Schuss" : "",
+    p.caliber ? "Kaliber " + p.caliber + " mm" : "",
+    p.duration ? p.duration + " Sek." : ""].filter(Boolean).join(" · ");
+}
+
+function makeTag(text,cls){
+  const t = document.createElement("span");
+  t.className = "tag " + cls;
+  t.textContent = text;
+  return t;
+}
+
+function priceText(p){
+  return p.price == null ? "Preis folgt" : formatPrice(p.price);
+}
+
+function makeArt(p,container){
+  if(p.image){
+    const img = document.createElement("img");
+    img.src = p.image;
+    img.alt = p.name;
+    img.loading = "lazy";
+    img.addEventListener("error",()=>{img.remove();container.textContent = p.icon;});
+    container.appendChild(img);
+  }else{
+    container.textContent = p.icon;
+  }
 }
 
 /* ---------- Produkte ---------- */
 function renderProducts(){
-  const visible = products.filter(p => !selectedStore || p.store === selectedStore);
+  const visible = products.filter(p=>
+    (!selectedStore || p.store === selectedStore) &&
+    (filterKind === "" || (filterKind === "regional" ? p.regional : p.cls === filterKind))
+  );
   productContainer.replaceChildren();
 
   if(!visible.length){
     const e = document.createElement("p");
     e.className = "empty";
-    e.textContent = "Für diese Filiale liegen noch keine Produkte vor.";
+    e.textContent = "Keine Produkte für diese Auswahl gefunden.";
     productContainer.appendChild(e);
     return;
   }
@@ -235,16 +328,7 @@ function renderProducts(){
 
     const art = document.createElement("div");
     art.className = "product-art";
-        if(p.image){
-      const img = document.createElement("img");
-      img.src = p.image;
-      img.alt = p.name;
-      img.loading = "lazy";
-      img.addEventListener("error",()=>{img.remove();art.textContent = p.icon;});
-      art.appendChild(img);
-    }else{
-      art.textContent = p.icon;
-    }
+    makeArt(p,art);
 
     const content = document.createElement("div");
     content.className = "card-content";
@@ -256,16 +340,28 @@ function renderProducts(){
     const title = document.createElement("h2");
     title.textContent = p.name;
 
-    const desc = document.createElement("p");
-    desc.className = "description";
-    desc.textContent = p.description;
+    const tags = document.createElement("div");
+    tags.className = "tags";
+    tags.appendChild(makeTag(p.cls || "F2", p.cls === "F1" ? "f1" : ""));
+    if(p.regional) tags.appendChild(makeTag("Regional","reg"));
+    if(p.isNew) tags.appendChild(makeTag("Neu","new"));
+
+    const specs = document.createElement("p");
+    specs.className = "specs";
+    specs.textContent = specsLine(p);
 
     const bottom = document.createElement("div");
     bottom.className = "card-bottom";
 
     const price = document.createElement("span");
     price.className = "price";
-    price.textContent = p.price == null ? "Preis folgt" : formatPrice(p.price);
+    price.textContent = priceText(p);
+    if(p.price == null && p.oldPrice != null){
+      const old = document.createElement("small");
+      old.className = "oldprice";
+      old.textContent = "Letzter Preis: " + formatPrice(p.oldPrice);
+      price.appendChild(old);
+    }
 
     const qty = document.createElement("input");
     qty.className = "quantity";
@@ -280,17 +376,88 @@ function renderProducts(){
     add.textContent = "Zur Einkaufsliste hinzufügen";
     add.addEventListener("click",()=>addToCart(p.id,Number(qty.value)));
 
-    if(p.price == null && p.oldPrice != null){
-      const old = document.createElement("small");
-      old.className = "oldprice";
-      old.textContent = "Letzter Preis: " + formatPrice(p.oldPrice);
-      price.appendChild(old);
-    }
     bottom.append(price,qty);
-    content.append(sn,title,desc,bottom,add);
+    content.append(sn,title,tags,specs,bottom,add);
     card.append(art,content);
+    card.addEventListener("click",e=>{
+      if(e.target.closest("button,input")) return;
+      openDetail(p);
+    });
     productContainer.appendChild(card);
   });
+}
+
+/* ---------- Detailansicht ---------- */
+function openDetail(p){
+  detailDialog.replaceChildren();
+
+  const head = document.createElement("div");
+  head.className = "dialog-header";
+  const h = document.createElement("h2");
+  h.textContent = p.name;
+  const x = document.createElement("button");
+  x.className = "icon-btn";
+  x.type = "button";
+  x.textContent = "×";
+  x.setAttribute("aria-label","Schließen");
+  x.addEventListener("click",()=>detailDialog.close());
+  head.append(h,x);
+
+  const art = document.createElement("div");
+  art.className = "detail-art";
+  makeArt(p,art);
+
+  const sn = document.createElement("div");
+  sn.className = "store-name";
+  sn.textContent = p.store;
+
+  const price = document.createElement("p");
+  price.className = "price";
+  price.textContent = priceText(p);
+  if(p.price == null && p.oldPrice != null){
+    const old = document.createElement("small");
+    old.className = "oldprice";
+    old.textContent = "Letzter Preis: " + formatPrice(p.oldPrice);
+    price.appendChild(old);
+  }
+
+  const table = document.createElement("table");
+  table.className = "spec-table";
+  [["Kategorie",p.category],["Klasse",p.cls],["Hersteller",p.maker],
+   ["Schuss",p.shots],["Kaliber",p.caliber ? p.caliber + " mm" : ""],
+   ["Brenndauer",p.duration ? p.duration + " Sek." : ""]].forEach(([k,v])=>{
+    if(!v) return;
+    const r = table.insertRow();
+    r.insertCell().textContent = k;
+    r.insertCell().textContent = v;
+  });
+
+  const hint = document.createElement("p");
+  hint.className = "hint";
+  hint.textContent = (p.cls === "F1" ? "F1: Kleinstfeuerwerk, Abgabe ab 12 Jahren." : "F2: Abgabe ab 18 Jahren, Verkauf nur vom 29. bis 31.12.")
+    + (p.regional ? " Regional: nicht in allen Filialen erhältlich." : "");
+
+  const add = document.createElement("div");
+  add.className = "detail-add";
+  const qty = document.createElement("input");
+  qty.className = "quantity";
+  qty.type = "number";
+  qty.min = "1";
+  qty.value = "1";
+  qty.setAttribute("aria-label","Anzahl");
+  const btn = document.createElement("button");
+  btn.className = "add-button";
+  btn.type = "button";
+  btn.textContent = "Zur Einkaufsliste hinzufügen";
+  btn.addEventListener("click",()=>{
+    addToCart(p.id,Number(qty.value));
+    btn.textContent = "Hinzugefügt ✓";
+    setTimeout(()=>{btn.textContent = "Zur Einkaufsliste hinzufügen";},1500);
+  });
+  add.append(qty,btn);
+
+  detailDialog.append(head,art,sn,price,table,hint,add);
+  detailDialog.showModal();
 }
 
 /* ---------- Einkaufsliste ---------- */
@@ -491,7 +658,7 @@ $("openListButton").addEventListener("click",()=>listDialog.showModal());
 $("closeListButton").addEventListener("click",()=>listDialog.close());
 $("clearListButton").addEventListener("click",()=>{cart.clear();renderCart();});
 $("printButton").addEventListener("click",printList);
-[storeDialog,listDialog].forEach(dlg=>{
+[storeDialog,listDialog,detailDialog].forEach(dlg=>{
   dlg.addEventListener("click",e=>{if(e.target === dlg) dlg.close();});
 });
 
