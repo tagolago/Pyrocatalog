@@ -68,6 +68,9 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 .chip[aria-pressed="true"] small{color:#dbe7ff}
 .near{display:inline-block;margin:2px 0 18px;padding:9px 14px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:#8bb3ff;font-size:.92rem;text-decoration:none}
 .card{cursor:pointer}
+.more{grid-column:1/-1;padding:14px;font-size:1rem}
+.season{margin:0 0 14px;color:#ffe3a0;font-size:.88rem}
+.source{margin:28px 0 0;color:var(--muted);font-size:.8rem;text-align:center}
 button.near{font:inherit;font-size:.92rem;cursor:pointer}
 .video-msg{margin:0 0 10px;color:#ffe3a0;font-size:.9rem}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
@@ -149,7 +152,9 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
   <div class="chips" id="storeChips" aria-label="Filiale wählen"></div>
   <div class="chips" id="classChips" aria-label="Klasse wählen"></div>
   <a class="near" id="nearLink" target="_blank" rel="noopener"></a>
+  <p class="season" id="seasonNote" hidden></p>
   <section id="products" class="product-grid" aria-live="polite"></section>
+  <p class="source" id="sourceNote"></p>
 </main>
 
 <dialog class="detail-dialog" id="detailDialog"></dialog>
@@ -169,23 +174,40 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
   </div>
 </dialog>
 
-<script src="daten/aldi-sud.js"></script>
-<script src="daten/lidl.js"></script>
-<script src="daten/kaufland.js"></script>
-<script src="daten/rewe.js"></script>
-<script src="daten/norma.js"></script>
-<script src="daten/penny.js"></script>
-<script src="daten/netto.js"></script>
-<script src="daten/action.js"></script>
 <button class="to-top" id="toTop" type="button" aria-label="Nach oben" title="Nach oben">↑</button>
 
+<script src="daten/maerkte.js"></script>
+<script src="daten/action.js"></script>
+<script src="daten/aldi-nord.js"></script>
+<script src="daten/aldi-sud.js"></script>
+<script src="daten/centershop.js"></script>
+<script src="daten/edeka.js"></script>
+<script src="daten/famila.js"></script>
+<script src="daten/globus-baumarkt.js"></script>
+<script src="daten/hagebau.js"></script>
+<script src="daten/handelshof.js"></script>
+<script src="daten/jawoll.js"></script>
+<script src="daten/kaufland.js"></script>
+<script src="daten/lidl.js"></script>
+<script src="daten/muller.js"></script>
+<script src="daten/netto.js"></script>
+<script src="daten/norma.js"></script>
+<script src="daten/penny.js"></script>
+<script src="daten/posten-boerse.js"></script>
+<script src="daten/repo.js"></script>
+<script src="daten/rewe.js"></script>
+<script src="daten/sonder-preis.js"></script>
+<script src="daten/thomas-philipps.js"></script>
+<script src="daten/wreesmann.js"></script>
+<script src="daten/zimmermann.js"></script>
 <section id="printArea" aria-hidden="true"></section>
 
 <script>
-const stores = ["Aldi Süd","Lidl","Kaufland","REWE","Norma","Penny","Netto","Action"];
+const META = (window.PYRO_META && window.PYRO_META.stores) || [];
+const stores = META.map(m=>m.name);
 
 // Produkte kommen aus den Dateien im Ordner "daten", Bilder aus dem Ordner "bilder".
-const storeFiles = {"Aldi Süd":"aldi-sud","Lidl":"lidl","Kaufland":"kaufland","REWE":"rewe","Norma":"norma","Penny":"penny","Netto":"netto","Action":"action"};
+const storeFiles = Object.fromEntries(META.map(m=>[m.name,m.key]));
 const icons = {"Batterie":"🎆","Raketen":"🚀","Fontäne":"🌋","Verbund":"🎇","Bombenrohr":"💥","Knallkörper":"🧨","Sortiment":"🎁","Sonstiges":"✨"};
 // Video-Links pro Artikel (Schlüssel: Filiale-ID). Artikel ohne Eintrag zeigen "Video noch nicht verfügbar".
 const videoLinks = {"aldi-sud-579": "https://www.youtube.com/watch?v=xgYgew5b3oc","aldi-sud-580": "https://www.youtube.com/watch?v=-3R72OIaf_M","aldi-sud-1217": "https://www.youtube.com/watch?v=KVtVqU797tU","aldi-sud-78": "https://www.youtube.com/watch?v=WuWufxV5YEI","aldi-sud-578": "https://www.youtube.com/watch?v=a07wPkPSVEc","aldi-sud-583": "https://www.youtube.com/watch?v=RehTh_FKkBw","aldi-sud-73": "https://www.youtube.com/watch?v=f4TNriM3_bs","aldi-sud-1221": "https://www.youtube.com/watch?v=jaIt11FA1gE","aldi-sud-72": "https://www.youtube.com/watch?v=nYmSYLyfiEI","aldi-sud-81": "https://www.youtube.com/watch?v=GJT-ByP2X3w","aldi-sud-76": "https://www.youtube.com/watch?v=Iax-2FcAawo","aldi-sud-1220": "https://www.youtube.com/watch?v=SPV7P9NwpBM","aldi-sud-87": "https://www.youtube.com/watch?v=fzKc3LzeXs0","aldi-sud-82": "https://www.youtube.com/watch?v=dHOx3BlWqWA","aldi-sud-86": "https://www.youtube.com/watch?v=M1SiAHGSHQc","aldi-sud-585": "https://www.youtube.com/watch?v=QObzdHoqanQ","aldi-sud-83": "https://www.youtube.com/watch?v=PgevygaFFFM","lidl-709": "https://www.youtube.com/watch?v=vrOwMr88Hik","lidl-1328": "https://www.youtube.com/watch?v=ymRAoVWJVMI","lidl-684": "https://www.youtube.com/watch?v=uNczqNhLVh0","lidl-21": "https://www.youtube.com/watch?v=zBrUIlcj4F0","lidl-1326": "https://www.youtube.com/watch?v=CRpHVKcmIIo","lidl-1335": "https://www.youtube.com/watch?v=iN7IZDObBDo","lidl-17": "https://www.youtube.com/watch?v=gmkTuKR_4Es","lidl-1324": "https://www.youtube.com/watch?v=Gv4Zrmj1528","lidl-4": "https://www.youtube.com/watch?v=nb9g7ZM2y_4","lidl-27": "https://www.youtube.com/watch?v=_vliUTmMeKc","lidl-29": "https://www.youtube.com/watch?v=HjeqAd6N8Gw","lidl-686": "https://www.youtube.com/watch?v=9IUPKVGZycQ","lidl-6": "https://www.youtube.com/watch?v=Wuw7wTRXWJY","lidl-8": "https://www.youtube.com/watch?v=dr5pqF4TJto","lidl-1337": "https://www.youtube.com/watch?v=ssG8FqYgPFI","lidl-12": "https://www.youtube.com/watch?v=ZyUUiXWlQPk","lidl-688": "https://www.youtube.com/watch?v=k_Hku-nzd8Y","lidl-1327": "https://www.youtube.com/watch?v=zby_Bz0sm0E","lidl-705": "https://www.youtube.com/watch?v=HV61GtirhUo","lidl-9": "https://www.youtube.com/watch?v=uIt86k_JE2E","lidl-704": "https://www.youtube.com/watch?v=H_MIrYUUhYo","lidl-703": "https://www.youtube.com/watch?v=zB6Vhdzt2Qg","lidl-20": "https://www.youtube.com/watch?v=ByD6kPn0hUk","lidl-1333": "https://www.youtube.com/watch?v=RV7uPAc0vdE","lidl-1336": "https://www.youtube.com/watch?v=lh399Y23kao","lidl-13": "https://www.youtube.com/watch?v=kYcpW9wOI_A","lidl-16": "https://www.youtube.com/watch?v=NEugLYkS67I","lidl-1334": "https://www.youtube.com/watch?v=e5PeMzAaSsc","lidl-694": "https://www.youtube.com/watch?v=YTJ5EYFY6eI","lidl-33": "https://www.youtube.com/watch?v=cxq7DR2rzwk","lidl-30": "https://www.youtube.com/watch?v=EU8ayaN0WQU","lidl-687": "https://www.youtube.com/watch?v=ZZn0nYVWbHY","lidl-1338": "https://www.youtube.com/watch?v=ZgKCijsHIDk","lidl-32": "https://www.youtube.com/watch?v=x6mUfSo0myI","lidl-710": "https://www.youtube.com/watch?v=zDjpRX7OU-8","lidl-34": "https://www.youtube.com/watch?v=ECqVazrJMDw","kaufland-1399": "https://www.youtube.com/watch?v=-lrQSOZiuS0","kaufland-1403": "https://www.youtube.com/watch?v=OqgnWCickec","kaufland-1404": "https://www.youtube.com/watch?v=Wcgq6TwJLhA","kaufland-1406": "https://www.youtube.com/watch?v=jUDc1twwQGA","kaufland-1405": "https://www.youtube.com/watch?v=jbhlYMaXT4o","kaufland-1397": "https://www.youtube.com/watch?v=QzCPSXjmHk8","kaufland-1398": "https://www.youtube.com/watch?v=T3Td0o_6LnM","norma-648": "https://www.youtube.com/watch?v=it_anhZi5Vk","norma-664": "https://www.youtube.com/watch?v=JFSZiZaul7s","penny-493": "https://www.youtube.com/watch?v=14LMJ6V52lI","penny-627": "https://www.youtube.com/watch?v=8jGVB1TlIRw","penny-643": "https://www.youtube.com/watch?v=HOaMzZUlPdg","penny-642": "https://www.youtube.com/watch?v=uv22B6k0Lpw","penny-466": "https://www.youtube.com/watch?v=grD3hoHfXsY","penny-496": "https://www.youtube.com/watch?v=g4Ksq9gz4ys","penny-495": "https://www.youtube.com/watch?v=inYc9w3jM7s","penny-492": "https://www.youtube.com/watch?v=-OG_H9K4BM8","penny-490": "https://www.youtube.com/watch?v=nFFM5ESYP6g","penny-467": "https://www.youtube.com/watch?v=X0_GHnGcyOc","penny-624": "https://www.youtube.com/watch?v=eznziSWDABE","penny-640": "https://www.youtube.com/watch?v=pCt48xq8hLE","penny-500": "https://www.youtube.com/watch?v=QcRvP-1eJu0","penny-488": "https://www.youtube.com/watch?v=6BHK8ga5EmI","penny-491": "https://www.youtube.com/watch?v=uFzFyGp_l9s","penny-487": "https://www.youtube.com/watch?v=gO7KOwoErGE","penny-633": "https://www.youtube.com/watch?v=fX2Gp19GK_A","penny-637": "https://www.youtube.com/watch?v=3Xa977-YD0Q","penny-636": "https://www.youtube.com/watch?v=wEl0IvlZxt0","action-1148": "https://youtube.com/shorts/iCF500GJVuI","action-1142": "https://www.youtube.com/watch?v=KzGBvHjR6IM","action-1145": "https://www.youtube.com/watch?v=aMToV2lTIj4","action-1149": "https://www.youtube.com/watch?v=TWniCpHkXs8"};
@@ -214,6 +236,7 @@ const currentStore = $("currentStore");
 
 let selectedStore = "";
 let filterKind = "";
+let limit = 60;
 const cart = new Map();
 
 const formatPrice = v => new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(v);
@@ -221,6 +244,7 @@ const formatPrice = v => new Intl.NumberFormat("de-DE",{style:"currency",currenc
 /* ---------- Filialauswahl und Filter ---------- */
 function selectStore(store){
   selectedStore = store;
+  limit = 60;
   updateStoreButtons();
   renderProducts();
 }
@@ -249,9 +273,13 @@ function fillStoreOptions(){
     c.className = "chip";
     c.dataset.kind = val;
     c.textContent = label;
-    c.addEventListener("click",()=>{filterKind = val;updateStoreButtons();renderProducts();});
+    c.addEventListener("click",()=>{filterKind = val;limit = 60;updateStoreButtons();renderProducts();});
     $("classChips").appendChild(c);
   });
+  const upd = window.PYRO_META && window.PYRO_META.updated;
+  $("sourceNote").textContent = "Daten und Bilder: discounterfeuerwerk.de" +
+    (upd ? " · Stand " + new Date(upd).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}) : "") +
+    " · nur zur privaten Nutzung.";
   updateStoreButtons();
 }
 
@@ -263,6 +291,10 @@ function updateStoreButtons(){
     b.setAttribute("aria-pressed",String(b.dataset.kind === filterKind));
   });
   currentStore.textContent = selectedStore || "Alle Filialen";
+  const meta = META.find(m=>m.name === selectedStore);
+  const sn = $("seasonNote");
+  sn.hidden = !(meta && !meta.currentSeason);
+  sn.textContent = meta ? "Für diese Filiale gibt es nur Preise der Saison " + meta.season + ". Die Preise für 2026/27 folgen." : "";
   const near = $("nearLink");
   near.href = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent((selectedStore || "Feuerwerk Verkauf") + " Filiale");
   near.textContent = "📍 " + (selectedStore ? selectedStore + " in meiner Nähe" : "Filialen in meiner Nähe");
@@ -315,7 +347,7 @@ function renderProducts(){
     return;
   }
 
-  visible.forEach(p=>{
+  visible.slice(0,limit).forEach(p=>{
     const card = document.createElement("article");
     card.className = "card";
 
@@ -378,6 +410,15 @@ function renderProducts(){
     });
     productContainer.appendChild(card);
   });
+
+  if(visible.length > limit){
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "main-button more";
+    more.textContent = "Mehr anzeigen (" + (visible.length - limit) + " weitere)";
+    more.addEventListener("click",()=>{limit += 60;renderProducts();});
+    productContainer.appendChild(more);
+  }
 }
 
 /* ---------- Detailansicht ---------- */
