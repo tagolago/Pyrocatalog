@@ -24,16 +24,16 @@ main{width:min(1200px,calc(100% - 32px));margin:0 auto;padding:28px 0 48px}
 .current{margin:0 0 20px;color:#8bb3ff;font-weight:700}
 .notice{margin:18px 0;padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--muted);font-size:.92rem}
 .product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
-.card{overflow:hidden;border:1px solid var(--border);border-radius:16px;background:var(--panel)}
+.card{overflow:hidden;border:1px solid var(--border);border-radius:16px;background:var(--panel);display:flex;flex-direction:column}
 .product-art{overflow:hidden;min-height:140px;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#354966,transparent 65%),#172131;font-size:3rem}
 .product-art img{width:100%;height:160px;object-fit:contain;background:#fff}
-.card-content{padding:15px}
+.card-content{padding:15px;flex:1;display:flex;flex-direction:column}
 .store-name{color:#8bb3ff;font-size:.84rem;font-weight:700}
 .card h2{margin:5px 0 7px;font-size:1.1rem}
 .description{min-height:42px;margin:0 0 13px;color:var(--muted);font-size:.9rem}
 .specs{margin:0 0 12px;color:var(--muted);font-size:.85rem}
-.card-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.price{font-size:1.08rem;font-weight:800}
+.card-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:auto 0 12px;padding-top:10px}
+.price{display:block;min-height:2.7rem;font-size:1.08rem;font-weight:800;white-space:nowrap}
 .oldprice{display:block;color:var(--muted);font-size:.78rem;font-weight:400}
 .quantity{width:68px;padding:8px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font:inherit}
 .add-button{width:100%;padding:10px 12px}
@@ -94,6 +94,8 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
 .list-footer-actions .print-button{border-color:var(--accent);background:var(--accent);color:#fff;font-weight:700}
 
 @media(max-width:560px){
+ .card-bottom{flex-direction:column;align-items:stretch;gap:8px}
+ .card-bottom .quantity{width:100%}
  .brand{font-size:1rem}
  .main-button{padding:9px 10px;font-size:.88rem}
  main{width:calc(100% - 24px)}
@@ -106,18 +108,20 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
 }
 #printArea{display:none}
 @media print{
- @page{margin:15mm}
+ @page{size:A4;margin:0}
  html,body{background:#fff!important;color:#000!important;height:auto!important}
  body>*:not(#printArea){display:none!important}
  #printArea{display:block;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12pt}
+ #printArea .pwrap{width:100%;border-collapse:collapse}
+ #printArea .pwrap>thead>tr>td,#printArea .pwrap>tfoot>tr>td{height:15mm;padding:0;border:0}
+ #printArea .pwrap>tbody>tr>td{padding:0 15mm;border:0}
  #printArea h1{margin:0 0 4px;font-size:18pt}
  #printArea .pdate{margin:0 0 14px;color:#444;font-size:10pt}
- #printArea table{width:100%;border-collapse:collapse}
- #printArea th{padding:6px 4px;border-bottom:2px solid #000;font-size:10pt;text-align:left}
- #printArea td{padding:6px 4px;border-bottom:1px solid #ccc;vertical-align:top}
- #printArea tr{break-inside:avoid}
- #printArea .r{text-align:right;white-space:nowrap}
- #printArea small{display:block;color:#555;font-size:9pt}
+ #printArea table.items{width:100%;table-layout:fixed;border-collapse:collapse}
+ #printArea .items th{padding:6px 4px;border-bottom:2px solid #000;font-size:10pt;text-align:left}
+ #printArea .items td{padding:6px 4px;border-bottom:1px solid #ccc;vertical-align:top;overflow-wrap:anywhere}
+ #printArea .items tr{break-inside:avoid}
+ #printArea .items .r{text-align:right;white-space:nowrap}
  #printArea .pstore{margin:0 0 22px;break-inside:avoid}
  #printArea .pstore h2{margin:0 0 6px;font-size:14pt}
  #printArea .ptotal{margin:10px 0 0;text-align:right;font-size:14pt;font-weight:700;break-inside:avoid}
@@ -235,7 +239,7 @@ function fillStoreOptions(){
     chips.appendChild(c);
   });
 
-  [["","Alle Klassen"],["F1","F1 (ab 12)"],["F2","F2 (ab 18)"],["regional","Regional"]].forEach(([val,label])=>{
+  [["","Alle Klassen"],["F1","F1 (ab 12)"],["F2","F2 (ab 18)"],["regional","Regional"],["new","Neu"]].forEach(([val,label])=>{
     const c = document.createElement("button");
     c.type = "button";
     c.className = "chip";
@@ -295,7 +299,7 @@ function makeArt(p,container){
 function renderProducts(){
   const visible = products.filter(p=>
     (!selectedStore || p.store === selectedStore) &&
-    (filterKind === "" || (filterKind === "regional" ? p.regional : p.cls === filterKind))
+    (filterKind === "" || (filterKind === "regional" ? p.regional : filterKind === "new" ? p.isNew : p.cls === filterKind))
   );
   productContainer.replaceChildren();
 
@@ -597,7 +601,8 @@ function buildPrintArea(){
   const d = document.createElement("p");
   d.className = "pdate";
   d.textContent = new Date().toLocaleDateString("de-DE");
-  area.append(h,d);
+  const content = document.createElement("div");
+  content.append(h,d);
 
   for(const [store,entries] of groupByStore()){
     const box = document.createElement("section");
@@ -607,6 +612,10 @@ function buildPrintArea(){
     h2.textContent = store;
 
     const table = document.createElement("table");
+    table.className = "items";
+    const cg = document.createElement("colgroup");
+    [46,12,21,21].forEach(w=>{const c = document.createElement("col");c.style.width = w + "%";cg.appendChild(c);});
+    table.appendChild(cg);
     const head = table.createTHead().insertRow();
     [["Artikel",""],["Menge","r"],["Einzelpreis","r"],["Preis","r"]].forEach(([t,c])=>{
       const th = document.createElement("th");
@@ -646,8 +655,22 @@ function buildPrintArea(){
       n.textContent = "Artikel mit „Preis folgt“ sind nicht enthalten.";
       box.appendChild(n);
     }
-    area.appendChild(box);
+    content.appendChild(box);
   }
+
+  const wrap = document.createElement("table");
+  wrap.className = "pwrap";
+  const spacer = () => {
+    const td = document.createElement("td");
+    const sp = document.createElement("div");
+    sp.style.height = "15mm";
+    td.appendChild(sp);
+    return td;
+  };
+  wrap.createTHead().insertRow().appendChild(spacer());
+  wrap.createTBody().insertRow().insertCell().appendChild(content);
+  wrap.createTFoot().insertRow().appendChild(spacer());
+  area.appendChild(wrap);
 }
 
 function printList(){
