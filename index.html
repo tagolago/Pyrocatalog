@@ -85,7 +85,7 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 .route-go[aria-disabled="true"]{opacity:.45;pointer-events:none}
 .route-find{display:block;width:100%;padding:14px;font-size:1rem;margin:0 0 14px}
 .route-find:disabled{opacity:.6;cursor:wait}
-.route-status{margin:0 0 14px;padding:10px 12px;border-radius:11px;background:var(--panel);border:1px solid var(--border);color:var(--muted);font-size:.9rem}
+.route-status{white-space:pre-line;margin:0 0 14px;padding:10px 12px;border-radius:11px;background:var(--panel);border:1px solid var(--border);color:var(--muted);font-size:.9rem}
 .route-status:empty{display:none}
 .route-status.err{border-color:#a84455;color:#ffb3bf}
 .route-item .name .addr{display:block;color:#8bb3ff;font-size:.82rem;font-weight:500}
@@ -205,10 +205,9 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
       <select id="routeSelect" aria-label="Filiale für die Route"></select>
       <button class="main-button" id="routeAddBtn" type="button">Hinzufügen</button>
     </div>
-    <button class="main-button route-find" id="routeFind" type="button">📍 Nächste Filialen finden &amp; Route erstellen</button>
+    <button class="main-button route-find" id="routeFind" type="button">🚗 Route erstellen &amp; starten</button>
     <p class="route-status" id="routeStatus" role="status"></p>
     <ol class="route-list" id="routeList"></ol>
-    <a class="main-button route-go" id="routeGo" target="_blank" rel="noopener" aria-disabled="true">🗺️ Route in Google Maps starten</a>
     <p class="hint" id="routeHint"></p>
 
     <section class="tour" aria-labelledby="tourTitle">
@@ -831,7 +830,7 @@ let userPos = null;          // {lat,lon}
 let resolved = {};           // Kette -> {lat,lon,addr,dist}
 let findBusy = false;
 
-const OVERPASS = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const OVERPASS = ["https://overpass-api.de/api/interpreter","https://overpass.private.coffee/api/interpreter","https://overpass.kumi.systems/api/interpreter","https://maps.mail.ru/osm/tools/overpass/api/interpreter"];
 const NAME_RX = {"Aldi Süd":"ALDI[ -]?(S(ü|ue)?d)","Aldi Nord":"ALDI[ -]?Nord","Müller":"M(ü|ue)ller"};
 const esc = t => t.replace(/[.*+?^${}()|[\]\\"]/g,"\\$&");
 function chainRx(st){
@@ -854,26 +853,31 @@ function getPos(){
   });
 }
 async function overpass(query){
-  let err;
+  let err = "";
   for(const url of OVERPASS){
+    const host = url.split("/")[2];
     try{
       const ctl = new AbortController();
-      const t = setTimeout(()=>ctl.abort(),30000);
-      const r = await fetch(url,{method:"POST",body:"data="+encodeURIComponent(query),signal:ctl.signal,
+      const t = setTimeout(()=>ctl.abort(),20000);
+      const r = await fetch(url,{method:"POST",body:"data=" + encodeURIComponent(query),signal:ctl.signal,
         headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      const txt = await r.text();
       clearTimeout(t);
       if(!r.ok) throw new Error("HTTP " + r.status);
-      return (await r.json()).elements || [];
-    }catch(e){err = e;}
+      if(txt.trim()[0] !== "{") throw new Error("keine gültige Antwort");
+      const j = JSON.parse(txt);
+      if(j.remark && /error|timed out/i.test(j.remark) && !(j.elements || []).length) throw new Error("Server überlastet");
+      return j.elements || [];
+    }catch(e){err += host + ": " + (e.name === "AbortError" ? "Zeitüberschreitung" : e.message) + "\n";}
   }
-  throw err || new Error("Keine Antwort");
+  throw new Error("Der Kartenserver ist gerade nicht erreichbar.\n" + err.trim());
 }
 function findNearest(chains,pos,radius){
   const q = "[out:json][timeout:25];(" + chains.map(st=>{
     const rx = chainRx(st);
     return `nwr["shop"]["name"~"${rx}",i](around:${radius},${pos.lat},${pos.lon});` +
            `nwr["shop"]["brand"~"${rx}",i](around:${radius},${pos.lat},${pos.lon});`;
-  }).join("") + ");out center tags 400;";
+  }).join("") + ");out center tags 300;";
   return overpass(q).then(els=>{
     const out = {};
     for(const el of els){
@@ -921,7 +925,7 @@ function setStatus(msg,isErr){
   el.textContent = msg || "";
   el.classList.toggle("err",!!isErr);
 }
-async function buildRoute(){
+async function buildRoute(start){
   if(findBusy) return;
   if(!route.length){setStatus("Wähle zuerst mindestens eine Filiale aus.",true);return;}
   findBusy = true;
@@ -931,9 +935,11 @@ async function buildRoute(){
     setStatus("Standort wird ermittelt …");
     userPos = await getPos();
     setStatus("Suche nächste Filialen …");
-    let found = await findNearest(route,userPos,30000);
+    let found = await findNearest(route,userPos,12000);
     let missing = route.filter(st=>!found[st]);
-    if(missing.length) found = Object.assign(found,await findNearest(missing,userPos,100000));
+    if(missing.length) found = Object.assign(found,await findNearest(missing,userPos,40000));
+    missing = route.filter(st=>!found[st]);
+    if(missing.length) found = Object.assign(found,await findNearest(missing,userPos,120000));
     resolved = {};
     route.forEach(st=>{if(found[st]) resolved[st] = found[st];});
     const ok = route.filter(st=>resolved[st]);
@@ -947,10 +953,14 @@ async function buildRoute(){
     renderCart();
     setStatus(miss.length
       ? "Route erstellt. Keine Filiale gefunden für: " + miss.join(", ") + " (diese werden per Namenssuche in Google Maps gesucht)."
-      : "✓ Route erstellt – kürzeste Reihenfolge ab deinem Standort. Du musst nur noch auf Start drücken.");
+      : "✓ Route erstellt – kürzeste Reihenfolge ab deinem Standort.");
     if(miss.length) $("routeStatus").classList.add("err");
+    if(start === true && ok.length){
+      setStatus($("routeStatus").textContent + " Google Maps wird geöffnet …");
+      setTimeout(()=>{window.location.href = routeUrl();},900);
+    }
   }catch(e){
-    setStatus((e && e.message ? e.message : "Fehler") + " Die Suche braucht Standort und Internet.",true);
+    setStatus((e && e.message ? e.message : "Fehler") + "\nDie Suche braucht Standort und Internet.",true);
   }finally{
     findBusy = false;
     btn.disabled = false;
@@ -1023,16 +1033,11 @@ function renderRoute(){
     list.appendChild(li);
   });
 
-  const go = $("routeGo");
   const url = routeUrl();
-  go.setAttribute("aria-disabled",String(!url));
-  if(url) go.href = url; else go.removeAttribute("href");
   $("tourAlertGo").href = url || "https://www.google.com/maps";
-  const allOk = route.length && route.every(st=>resolved[st]);
-  $("routeHint").textContent = !url
-    ? "Füge mindestens eine Filiale hinzu, dann kannst du die Route erstellen."
-    : allOk ? "Die Route startet an deinem aktuellen Standort und führt zu den nächsten Filialen."
-            : "Tipp: Tippe oben auf „Nächste Filialen finden“, dann wird die Route automatisch erstellt.";
+  $("routeHint").textContent = url
+    ? "Ein Tipp genügt: Die nächsten Filialen werden gesucht, die kürzeste Route berechnet und Google Maps startet die Navigation."
+    : "Füge mindestens eine Filiale hinzu, dann kannst du die Route erstellen.";
   $("routeFind").hidden = !route.length;
 }
 
@@ -1044,7 +1049,7 @@ function routeChanged(recalc){
   // Hinzufügen/Entfernen: Route automatisch neu berechnen, sobald der Standort bekannt ist
   if(recalc && userPos && route.length){
     clearTimeout(recalcTimer);
-    recalcTimer = setTimeout(buildRoute,400);
+    recalcTimer = setTimeout(()=>buildRoute(false),400);
   }
   updateTourBody();
 }
@@ -1193,7 +1198,7 @@ function showTab(name){
 /* ---------- Events ---------- */
 $("tabCatalog").addEventListener("click",()=>showTab("catalog"));
 $("tabRoute").addEventListener("click",()=>showTab("route"));
-$("routeFind").addEventListener("click",buildRoute);
+$("routeFind").addEventListener("click",()=>buildRoute(true));
 $("routeAddBtn").addEventListener("click",()=>{
   const v = $("routeSelect").value;
   if(v && !route.includes(v)){route.push(v);routeChanged(true);}
