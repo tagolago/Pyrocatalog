@@ -68,6 +68,21 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 .chip[aria-pressed="true"] small{color:#dbe7ff}
 .near{display:inline-block;margin:2px 0 18px;padding:9px 14px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:#8bb3ff;font-size:.92rem;text-decoration:none}
 .card{cursor:pointer}
+.tabs{display:flex;gap:8px;margin:0 0 18px}
+.tab{flex:1;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.hint{color:var(--muted);font-size:.9rem}
+.route-add{display:flex;gap:8px;margin:14px 0}
+.route-add select{flex:1;min-width:0;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font:inherit}
+.route-list{list-style:none;margin:0 0 18px;padding:0}
+.route-item{display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:8px;border:1px solid var(--border);border-radius:12px;background:var(--panel)}
+.route-item .num{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--accent);font-weight:800}
+.route-item .name{flex:1;min-width:0;font-weight:700}
+.route-item .name small{display:block;color:var(--muted);font-weight:400}
+.mini{flex:none;width:38px;height:38px;border:1px solid var(--border);border-radius:9px;background:var(--panel2);color:var(--text);font:inherit;cursor:pointer}
+.mini:disabled{opacity:.35}
+.route-go{display:block;text-align:center;text-decoration:none;padding:14px;font-size:1rem}
+.route-go[aria-disabled="true"]{opacity:.45;pointer-events:none}
 .more{grid-column:1/-1;padding:14px;font-size:1rem}
 .season{margin:0 0 14px;color:#ffe3a0;font-size:.88rem}
 .source{margin:28px 0 0;color:var(--muted);font-size:.8rem;text-align:center}
@@ -143,6 +158,12 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
 </header>
 
 <main>
+  <nav class="tabs" aria-label="Ansicht">
+    <button class="tab" id="tabCatalog" type="button" aria-pressed="true">Produkte</button>
+    <button class="tab" id="tabRoute" type="button" aria-pressed="false">Route</button>
+  </nav>
+
+  <div id="viewCatalog">
   <section class="hero">
     <h1>Feuerwerksangebote entdecken</h1>
     <p>Wähle unten eine Filiale und füge Produkte zur Einkaufsliste hinzu.</p>
@@ -154,6 +175,20 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
   <a class="near" id="nearLink" target="_blank" rel="noopener"></a>
   <p class="season" id="seasonNote" hidden></p>
   <section id="products" class="product-grid" aria-live="polite"></section>
+  </div>
+
+  <div id="viewRoute" hidden>
+    <h1>Deine Route</h1>
+    <p class="hint">Lege fest, in welcher Reihenfolge du die Filialen besuchst. Die Einkaufsliste und der Ausdruck folgen dieser Reihenfolge, der erste Stopp steht oben.</p>
+    <div class="route-add">
+      <select id="routeSelect" aria-label="Filiale für die Route"></select>
+      <button class="main-button" id="routeAddBtn" type="button">Hinzufügen</button>
+    </div>
+    <ol class="route-list" id="routeList"></ol>
+    <a class="main-button route-go" id="routeGo" target="_blank" rel="noopener" aria-disabled="true">🗺️ Route in Google Maps starten</a>
+    <p class="hint" id="routeHint"></p>
+  </div>
+
   <p class="source" id="sourceNote"></p>
 </main>
 
@@ -204,7 +239,7 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
 
 <script>
 const META = (window.PYRO_META && window.PYRO_META.stores) || [];
-const stores = META.map(m=>m.name);
+const stores = META.map(m=>m.name).sort((a,b)=>a.localeCompare(b,"de"));
 
 // Produkte kommen aus den Dateien im Ordner "daten", Bilder aus dem Ordner "bilder".
 const storeFiles = Object.fromEntries(META.map(m=>[m.name,m.key]));
@@ -237,6 +272,8 @@ const currentStore = $("currentStore");
 let selectedStore = "";
 let filterKind = "";
 let limit = 60;
+let route = [];
+try{route = JSON.parse(localStorage.getItem("pyroRoute") || "[]").filter(st=>stores.includes(st));}catch(e){route = [];}
 const cart = new Map();
 
 const formatPrice = v => new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(v);
@@ -538,7 +575,13 @@ function groupByStore(){
     if(!g.has(st)) g.set(st,[]);
     g.get(st).push([id,item]);
   }
-  return stores.filter(st=>g.has(st)).map(st=>[st,g.get(st)]);
+  const order = [...route.filter(st=>g.has(st)), ...stores.filter(st=>g.has(st) && !route.includes(st))];
+  return order.map(st=>[st,g.get(st)]);
+}
+
+function stopLabel(store){
+  const i = route.indexOf(store);
+  return i >= 0 ? (i + 1) + ". " + store : store;
 }
 
 function storeSum(entries){
@@ -564,7 +607,7 @@ function renderCart(){
   for(const [store,entries] of groupByStore()){
     const head = document.createElement("h3");
     head.className = "store-head";
-    head.textContent = store;
+    head.textContent = stopLabel(store);
     listItems.appendChild(head);
 
     for(const [id,item] of entries){
@@ -654,7 +697,7 @@ function buildPrintArea(){
     box.className = "pstore";
 
     const h2 = document.createElement("h2");
-    h2.textContent = store;
+    h2.textContent = stopLabel(store);
 
     const table = document.createElement("table");
     table.className = "items";
@@ -728,7 +771,108 @@ function printList(){
   setTimeout(()=>window.print(),150);
 }
 
+/* ---------- Route ---------- */
+function saveRoute(){
+  try{localStorage.setItem("pyroRoute",JSON.stringify(route));}catch(e){}
+}
+
+function cartCountFor(store){
+  let n = 0;
+  for(const item of cart.values()) if(item.product.store === store) n += item.quantity;
+  return n;
+}
+
+function routeUrl(){
+  if(!route.length) return "";
+  const q = st => encodeURIComponent(st);
+  let url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + q(route[route.length - 1]);
+  if(route.length > 1) url += "&waypoints=" + route.slice(0,-1).map(q).join("%7C");
+  return url;
+}
+
+function renderRoute(){
+  const sel = $("routeSelect");
+  sel.replaceChildren();
+  const first = document.createElement("option");
+  first.value = "";
+  first.textContent = "Filiale wählen …";
+  sel.appendChild(first);
+  stores.filter(st=>!route.includes(st)).forEach(st=>{
+    const o = document.createElement("option");
+    o.value = st;
+    o.textContent = st;
+    sel.appendChild(o);
+  });
+
+  const list = $("routeList");
+  list.replaceChildren();
+  route.forEach((st,i)=>{
+    const li = document.createElement("li");
+    li.className = "route-item";
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = i + 1;
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = st;
+    const n = cartCountFor(st);
+    const sm = document.createElement("small");
+    sm.textContent = n ? n + " Artikel in der Einkaufsliste" : "Keine Artikel in der Einkaufsliste";
+    name.appendChild(sm);
+
+    const mk = (label,aria,fn,disabled)=>{
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mini";
+      b.textContent = label;
+      b.setAttribute("aria-label",aria);
+      b.disabled = !!disabled;
+      b.addEventListener("click",fn);
+      return b;
+    };
+    const move = d => {
+      [route[i],route[i + d]] = [route[i + d],route[i]];
+      routeChanged();
+    };
+    li.append(num,name,
+      mk("▲","Nach oben",()=>move(-1),i === 0),
+      mk("▼","Nach unten",()=>move(1),i === route.length - 1),
+      mk("✕","Entfernen",()=>{route.splice(i,1);routeChanged();}));
+    list.appendChild(li);
+  });
+
+  const go = $("routeGo");
+  const url = routeUrl();
+  go.setAttribute("aria-disabled",String(!url));
+  if(url) go.href = url; else go.removeAttribute("href");
+  $("routeHint").textContent = url
+    ? "Google Maps startet ab deinem Standort und sucht die Filialen nach Namen. Prüfe vor dem Losfahren, ob die richtigen Filialen gewählt wurden."
+    : "Füge mindestens eine Filiale hinzu, dann kannst du die Route starten.";
+}
+
+function routeChanged(){
+  saveRoute();
+  renderRoute();
+  renderCart();
+}
+
+function showTab(name){
+  const isRoute = name === "route";
+  $("viewCatalog").hidden = isRoute;
+  $("viewRoute").hidden = !isRoute;
+  $("tabCatalog").setAttribute("aria-pressed",String(!isRoute));
+  $("tabRoute").setAttribute("aria-pressed",String(isRoute));
+  if(isRoute) renderRoute();
+  window.scrollTo({top:0});
+}
+
 /* ---------- Events ---------- */
+$("tabCatalog").addEventListener("click",()=>showTab("catalog"));
+$("tabRoute").addEventListener("click",()=>showTab("route"));
+$("routeAddBtn").addEventListener("click",()=>{
+  const v = $("routeSelect").value;
+  if(v && !route.includes(v)){route.push(v);routeChanged();}
+});
 const toTop = $("toTop");
 window.addEventListener("scroll",()=>toTop.classList.toggle("show",window.scrollY > 400),{passive:true});
 toTop.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));
