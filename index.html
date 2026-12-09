@@ -83,6 +83,27 @@ dialog::backdrop{background:rgba(0,0,0,.68)}
 .mini:disabled{opacity:.35}
 .route-go{display:block;text-align:center;text-decoration:none;padding:14px;font-size:1rem}
 .route-go[aria-disabled="true"]{opacity:.45;pointer-events:none}
+.route-find{display:block;width:100%;padding:14px;font-size:1rem;margin:0 0 14px}
+.route-find:disabled{opacity:.6;cursor:wait}
+.route-status{margin:0 0 14px;padding:10px 12px;border-radius:11px;background:var(--panel);border:1px solid var(--border);color:var(--muted);font-size:.9rem}
+.route-status:empty{display:none}
+.route-status.err{border-color:#a84455;color:#ffb3bf}
+.route-item .name .addr{display:block;color:#8bb3ff;font-size:.82rem;font-weight:500}
+.tour{margin-top:26px;padding:16px;border:1px solid var(--border);border-radius:14px;background:var(--panel)}
+.tour h2{margin:0 0 4px;font-size:1.2rem}
+.tour label{display:block;margin:12px 0 5px;color:var(--muted);font-size:.88rem}
+.tour input,.tour select{width:100%;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--bg);color:var(--text);font:inherit}
+.tour .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tour .row .main-button{flex:1;min-width:140px}
+.tour .sec{background:var(--panel2);border:1px solid var(--border)}
+.tour-count{margin:14px 0 0;font-size:1.5rem;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
+.tour-count small{display:block;font-size:.82rem;font-weight:400;color:var(--muted)}
+#tourAlert{position:fixed;left:12px;right:12px;top:80px;z-index:50;padding:16px;border-radius:14px;background:var(--pink);color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#tourAlert[hidden]{display:none}
+#tourAlert b{display:block;font-size:1.1rem;margin-bottom:4px}
+#tourAlert .row{display:flex;gap:8px;margin-top:12px}
+#tourAlert a,#tourAlert button{flex:1;text-align:center;padding:10px;border:0;border-radius:10px;background:#fff;color:#111;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+
 .more{grid-column:1/-1;padding:14px;font-size:1rem}
 .season{margin:0 0 14px;color:#ffe3a0;font-size:.88rem}
 .source{margin:28px 0 0;color:var(--muted);font-size:.8rem;text-align:center}
@@ -184,12 +205,39 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
       <select id="routeSelect" aria-label="Filiale für die Route"></select>
       <button class="main-button" id="routeAddBtn" type="button">Hinzufügen</button>
     </div>
+    <button class="main-button route-find" id="routeFind" type="button">📍 Nächste Filialen finden &amp; Route erstellen</button>
+    <p class="route-status" id="routeStatus" role="status"></p>
     <ol class="route-list" id="routeList"></ol>
     <a class="main-button route-go" id="routeGo" target="_blank" rel="noopener" aria-disabled="true">🗺️ Route in Google Maps starten</a>
     <p class="hint" id="routeHint"></p>
+
+    <section class="tour" aria-labelledby="tourTitle">
+      <h2 id="tourTitle">⏰ Einkaufstour planen</h2>
+      <p class="hint">Wähle Tag und Uhrzeit. Du bekommst eine Erinnerung mit deiner Route.</p>
+      <label for="tourWhen">Beginn der Tour</label>
+      <input type="datetime-local" id="tourWhen">
+      <label for="tourOffset">Erinnerung</label>
+      <select id="tourOffset">
+        <option value="0">Zur Startzeit</option>
+        <option value="30">30 Minuten vorher</option>
+        <option value="60">1 Stunde vorher</option>
+        <option value="morning">Am Morgen des Tages (8:00 Uhr)</option>
+      </select>
+      <div class="tour-count" id="tourCount" hidden></div>
+      <div class="row">
+        <button class="main-button" id="tourSet" type="button">Erinnerung aktivieren</button>
+        <button class="main-button sec" id="tourIcs" type="button">📅 In Kalender eintragen</button>
+      </div>
+      <div class="row"><button class="main-button sec" id="tourClear" type="button" hidden>Erinnerung löschen</button></div>
+      <p class="hint" id="tourHint"></p>
+    </section>
   </div>
 
-  <p class="source" id="sourceNote"></p>
+  <div id="tourAlert" hidden>
+    <b id="tourAlertTitle"></b><span id="tourAlertBody"></span>
+    <div class="row"><a id="tourAlertGo" target="_blank" rel="noopener">🗺️ Route starten</a><button type="button" id="tourAlertClose">Schließen</button></div>
+  </div>
+
 </main>
 
 <dialog class="detail-dialog" id="detailDialog"></dialog>
@@ -313,10 +361,6 @@ function fillStoreOptions(){
     c.addEventListener("click",()=>{filterKind = val;limit = 60;updateStoreButtons();renderProducts();});
     $("classChips").appendChild(c);
   });
-  const upd = window.PYRO_META && window.PYRO_META.updated;
-  $("sourceNote").textContent = "Daten und Bilder: discounterfeuerwerk.de" +
-    (upd ? " · Stand " + new Date(upd).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"}) : "") +
-    " · nur zur privaten Nutzung.";
   updateStoreButtons();
 }
 
@@ -782,11 +826,142 @@ function cartCountFor(store){
   return n;
 }
 
+/* Filialen in der Nähe (OpenStreetMap / Overpass) */
+let userPos = null;          // {lat,lon}
+let resolved = {};           // Kette -> {lat,lon,addr,dist}
+let findBusy = false;
+
+const OVERPASS = ["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
+const NAME_RX = {"Aldi Süd":"ALDI[ -]?(S(ü|ue)?d)","Aldi Nord":"ALDI[ -]?Nord","Müller":"M(ü|ue)ller"};
+const esc = t => t.replace(/[.*+?^${}()|[\]\\"]/g,"\\$&");
+function chainRx(st){
+  return NAME_RX[st] || esc(st).replace(/[ \-]+/g,"[ -]?");
+}
+const km = m => (m < 10000 ? (m/1000).toFixed(1) : Math.round(m/1000)).toString().replace(".",",") + " km";
+function distM(a,b){
+  const R = 6371000, r = x => x*Math.PI/180;
+  const dLat = r(b.lat-a.lat), dLon = r(b.lon-a.lon);
+  const h = Math.sin(dLat/2)**2 + Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function getPos(){
+  return new Promise((ok,fail)=>{
+    if(!navigator.geolocation) return fail(new Error("Dein Gerät unterstützt keine Standortabfrage."));
+    navigator.geolocation.getCurrentPosition(
+      p=>ok({lat:p.coords.latitude,lon:p.coords.longitude}),
+      e=>fail(new Error(e.code === 1 ? "Standortzugriff wurde abgelehnt. Bitte erlaube den Standort für diese Seite." : "Standort konnte nicht ermittelt werden.")),
+      {enableHighAccuracy:false,timeout:15000,maximumAge:120000});
+  });
+}
+async function overpass(query){
+  let err;
+  for(const url of OVERPASS){
+    try{
+      const ctl = new AbortController();
+      const t = setTimeout(()=>ctl.abort(),30000);
+      const r = await fetch(url,{method:"POST",body:"data="+encodeURIComponent(query),signal:ctl.signal,
+        headers:{"Content-Type":"application/x-www-form-urlencoded"}});
+      clearTimeout(t);
+      if(!r.ok) throw new Error("HTTP " + r.status);
+      return (await r.json()).elements || [];
+    }catch(e){err = e;}
+  }
+  throw err || new Error("Keine Antwort");
+}
+function findNearest(chains,pos,radius){
+  const q = "[out:json][timeout:25];(" + chains.map(st=>{
+    const rx = chainRx(st);
+    return `nwr["shop"]["name"~"${rx}",i](around:${radius},${pos.lat},${pos.lon});` +
+           `nwr["shop"]["brand"~"${rx}",i](around:${radius},${pos.lat},${pos.lon});`;
+  }).join("") + ");out center tags 400;";
+  return overpass(q).then(els=>{
+    const out = {};
+    for(const el of els){
+      const c = el.center || {lat:el.lat,lon:el.lon};
+      if(c.lat == null) continue;
+      const tg = el.tags || {};
+      const txt = (tg.name || "") + " | " + (tg.brand || "");
+      for(const st of chains){
+        if(!new RegExp(chainRx(st),"i").test(txt)) continue;
+        const d = distM(pos,{lat:c.lat,lon:c.lon});
+        if(!out[st] || d < out[st].dist){
+          const addr = [[tg["addr:street"],tg["addr:housenumber"]].filter(Boolean).join(" "),
+                        [tg["addr:postcode"],tg["addr:city"]].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+          out[st] = {lat:c.lat,lon:c.lon,addr:addr || "ca. " + km(d) + " entfernt",dist:d};
+        }
+        break;
+      }
+    }
+    return out;
+  });
+}
+// kürzeste Reihenfolge ab Standort (bis 8 Stopps exakt, sonst Nearest-Neighbor)
+function bestOrder(chains,pos){
+  const P = Object.fromEntries(chains.map(c=>[c,resolved[c]]));
+  const len = o => o.reduce((s,c,i)=>s + distM(i ? P[o[i-1]] : pos,P[c]),0);
+  if(chains.length > 8){
+    const left = [...chains], o = [];
+    let cur = pos;
+    while(left.length){
+      left.sort((x,y)=>distM(cur,P[x]) - distM(cur,P[y]));
+      const n = left.shift(); o.push(n); cur = P[n];
+    }
+    return o;
+  }
+  let best = null, bl = Infinity;
+  const rec = (o,rest)=>{
+    if(!rest.length){const l = len(o); if(l < bl){bl = l; best = o;} return;}
+    rest.forEach((c,i)=>rec([...o,c],rest.filter((_,j)=>j !== i)));
+  };
+  rec([],chains);
+  return best;
+}
+function setStatus(msg,isErr){
+  const el = $("routeStatus");
+  el.textContent = msg || "";
+  el.classList.toggle("err",!!isErr);
+}
+async function buildRoute(){
+  if(findBusy) return;
+  if(!route.length){setStatus("Wähle zuerst mindestens eine Filiale aus.",true);return;}
+  findBusy = true;
+  const btn = $("routeFind");
+  btn.disabled = true;
+  try{
+    setStatus("Standort wird ermittelt …");
+    userPos = await getPos();
+    setStatus("Suche nächste Filialen …");
+    let found = await findNearest(route,userPos,30000);
+    let missing = route.filter(st=>!found[st]);
+    if(missing.length) found = Object.assign(found,await findNearest(missing,userPos,100000));
+    resolved = {};
+    route.forEach(st=>{if(found[st]) resolved[st] = found[st];});
+    const ok = route.filter(st=>resolved[st]);
+    const miss = route.filter(st=>!resolved[st]);
+    if(ok.length > 1){
+      const o = bestOrder(ok,userPos);
+      route = [...o,...miss];
+    }
+    saveRoute();
+    renderRoute();
+    renderCart();
+    setStatus(miss.length
+      ? "Route erstellt. Keine Filiale gefunden für: " + miss.join(", ") + " (diese werden per Namenssuche in Google Maps gesucht)."
+      : "✓ Route erstellt – kürzeste Reihenfolge ab deinem Standort. Du musst nur noch auf Start drücken.");
+    if(miss.length) $("routeStatus").classList.add("err");
+  }catch(e){
+    setStatus((e && e.message ? e.message : "Fehler") + " Die Suche braucht Standort und Internet.",true);
+  }finally{
+    findBusy = false;
+    btn.disabled = false;
+  }
+}
+
 function routeUrl(){
   if(!route.length) return "";
-  const q = st => encodeURIComponent(st);
-  let url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + q(route[route.length - 1]);
-  if(route.length > 1) url += "&waypoints=" + route.slice(0,-1).map(q).join("%7C");
+  const dest = st => resolved[st] ? resolved[st].lat + "," + resolved[st].lon : encodeURIComponent(st);
+  let url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=" + dest(route[route.length - 1]);
+  if(route.length > 1) url += "&waypoints=" + route.slice(0,-1).map(dest).join("%7C");
   return url;
 }
 
@@ -815,6 +990,13 @@ function renderRoute(){
     const name = document.createElement("span");
     name.className = "name";
     name.textContent = st;
+    const r = resolved[st];
+    if(r){
+      const ad = document.createElement("small");
+      ad.className = "addr";
+      ad.textContent = "📍 " + r.addr + " · " + km(r.dist);
+      name.appendChild(ad);
+    }
     const n = cartCountFor(st);
     const sm = document.createElement("small");
     sm.textContent = n ? n + " Artikel in der Einkaufsliste" : "Keine Artikel in der Einkaufsliste";
@@ -832,12 +1014,12 @@ function renderRoute(){
     };
     const move = d => {
       [route[i],route[i + d]] = [route[i + d],route[i]];
-      routeChanged();
+      routeChanged(false);
     };
     li.append(num,name,
       mk("▲","Nach oben",()=>move(-1),i === 0),
       mk("▼","Nach unten",()=>move(1),i === route.length - 1),
-      mk("✕","Entfernen",()=>{route.splice(i,1);routeChanged();}));
+      mk("✕","Entfernen",()=>{delete resolved[st];route.splice(i,1);routeChanged(true);}));
     list.appendChild(li);
   });
 
@@ -845,15 +1027,157 @@ function renderRoute(){
   const url = routeUrl();
   go.setAttribute("aria-disabled",String(!url));
   if(url) go.href = url; else go.removeAttribute("href");
-  $("routeHint").textContent = url
-    ? "Google Maps startet ab deinem Standort und sucht die Filialen nach Namen. Prüfe vor dem Losfahren, ob die richtigen Filialen gewählt wurden."
-    : "Füge mindestens eine Filiale hinzu, dann kannst du die Route starten.";
+  $("tourAlertGo").href = url || "https://www.google.com/maps";
+  const allOk = route.length && route.every(st=>resolved[st]);
+  $("routeHint").textContent = !url
+    ? "Füge mindestens eine Filiale hinzu, dann kannst du die Route erstellen."
+    : allOk ? "Die Route startet an deinem aktuellen Standort und führt zu den nächsten Filialen."
+            : "Tipp: Tippe oben auf „Nächste Filialen finden“, dann wird die Route automatisch erstellt.";
+  $("routeFind").hidden = !route.length;
 }
 
-function routeChanged(){
+let recalcTimer = 0;
+function routeChanged(recalc){
   saveRoute();
   renderRoute();
   renderCart();
+  // Hinzufügen/Entfernen: Route automatisch neu berechnen, sobald der Standort bekannt ist
+  if(recalc && userPos && route.length){
+    clearTimeout(recalcTimer);
+    recalcTimer = setTimeout(buildRoute,400);
+  }
+  updateTourBody();
+}
+
+/* ---------- Einkaufstour: Timer & Erinnerung ---------- */
+let tour = null;
+try{tour = JSON.parse(localStorage.getItem("pyroTour") || "null");}catch(e){tour = null;}
+const pad = n => String(n).padStart(2,"0");
+const localIso = d => d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()) + "T" + pad(d.getHours()) + ":" + pad(d.getMinutes());
+function remindAt(t){
+  const start = new Date(t.start);
+  if(t.offset === "morning"){const m = new Date(start); m.setHours(8,0,0,0); return m.getTime() > start.getTime() ? start.getTime() : m.getTime();}
+  return start.getTime() - Number(t.offset) * 60000;
+}
+function tourText(){
+  const stops = route.length ? route.join(" → ") : "Filialen wählen";
+  return stops;
+}
+function saveTour(){
+  try{
+    if(tour) localStorage.setItem("pyroTour",JSON.stringify(tour)); else localStorage.removeItem("pyroTour");
+  }catch(e){}
+}
+function updateTourBody(){}
+function fmtCountdown(ms){
+  const s = Math.max(0,Math.floor(ms/1000));
+  const d = Math.floor(s/86400), h = Math.floor(s%86400/3600), m = Math.floor(s%3600/60), x = s%60;
+  return (d ? d + " Tg " : "") + pad(h) + ":" + pad(m) + ":" + pad(x);
+}
+function renderTour(){
+  const cnt = $("tourCount");
+  $("tourClear").hidden = !tour;
+  if(!tour){cnt.hidden = true;return;}
+  const start = new Date(tour.start);
+  const left = start.getTime() - Date.now();
+  cnt.hidden = false;
+  const when = start.toLocaleString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  cnt.replaceChildren(document.createTextNode(left > 0 ? fmtCountdown(left) : "Zeit zum Losfahren!"));
+  const sm = document.createElement("small");
+  sm.textContent = "Tour: " + when + " Uhr · Erinnerung: " + new Date(remindAt(tour)).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) + " Uhr";
+  cnt.appendChild(sm);
+}
+async function showNotif(title,body){
+  $("tourAlertTitle").textContent = title;
+  $("tourAlertBody").textContent = body;
+  $("tourAlert").hidden = false;
+  try{navigator.vibrate && navigator.vibrate([300,150,300,150,600]);}catch(e){}
+  try{
+    if("Notification" in window && Notification.permission === "granted"){
+      const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null;
+      if(reg && reg.showNotification) await reg.showNotification(title,{body,tag:"pyro-tour",requireInteraction:true,vibrate:[300,150,300]});
+      else new Notification(title,{body,tag:"pyro-tour"});
+    }
+  }catch(e){}
+}
+function checkTour(){
+  if(!tour) return;
+  renderTour();
+  if(!tour.fired && Date.now() >= remindAt(tour)){
+    tour.fired = true;
+    saveTour();
+    const t = new Date(tour.start).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+    const sameDay = new Date(tour.start).toDateString() === new Date().toDateString();
+    showNotif("🎆 Deine Einkaufstour",
+      (sameDay ? "Heute" : new Date(tour.start).toLocaleDateString("de-DE")) + " um " + t + " Uhr geht’s los: " + tourText());
+  }
+}
+function icsEscape(t){return t.replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\n/g,"\\n");}
+function downloadIcs(){
+  const v = $("tourWhen").value;
+  if(!v){$("tourHint").textContent = "Bitte zuerst Datum und Uhrzeit wählen.";return;}
+  const st = new Date(v), en = new Date(st.getTime() + 2*3600000);
+  const f = d => d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + "T" + pad(d.getHours()) + pad(d.getMinutes()) + "00";
+  const off = $("tourOffset").value;
+  const mins = off === "morning" ? Math.max(0,Math.round((st - new Date(new Date(st).setHours(8,0,0,0)))/60000)) : Number(off);
+  const alarm = m => ["BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:Einkaufstour","TRIGGER:-PT" + m + "M","END:VALARM"];
+  const url = routeUrl();
+  const lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//PyroCatalog//DE","BEGIN:VEVENT",
+    "UID:pyro-" + st.getTime() + "@pyrocatalog","DTSTAMP:" + f(new Date()) ,
+    "DTSTART:" + f(st),"DTEND:" + f(en),"SUMMARY:🎆 Feuerwerk-Einkaufstour",
+    "DESCRIPTION:" + icsEscape("Route: " + tourText() + (url ? "\n" + url : "")),
+    ...alarm(mins),...(mins ? alarm(0) : []),"END:VEVENT","END:VCALENDAR"];
+  const blob = new Blob([lines.join("\r\n")],{type:"text/calendar"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "einkaufstour.ics";
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+  $("tourHint").textContent = "Kalendereintrag mit Erinnerung wurde erstellt. Öffne die Datei, um ihn zu speichern.";
+}
+async function setTour(){
+  const v = $("tourWhen").value;
+  if(!v){$("tourHint").textContent = "Bitte zuerst Datum und Uhrzeit wählen.";return;}
+  tour = {start:v,offset:$("tourOffset").value,fired:false};
+  if(remindAt(tour) <= Date.now()){
+    tour = null;
+    $("tourHint").textContent = "Der Zeitpunkt liegt in der Vergangenheit. Bitte wähle einen späteren Zeitpunkt.";
+    renderTour();
+    return;
+  }
+  saveTour();
+  let perm = "unsupported";
+  if("Notification" in window){
+    perm = Notification.permission;
+    if(perm === "default"){try{perm = await Notification.requestPermission();}catch(e){}}
+  }
+  $("tourHint").textContent = perm === "granted"
+    ? "Erinnerung aktiv. Lass diese Seite im Hintergrund geöffnet. Für sicheres Erinnern zusätzlich „In Kalender eintragen“ nutzen."
+    : "Benachrichtigungen sind nicht erlaubt oder werden hier nicht unterstützt. Du bekommst die Meldung in der Seite, solange sie geöffnet ist. Nutze am besten „In Kalender eintragen“.";
+  renderTour();
+}
+function clearTour(){
+  tour = null;
+  saveTour();
+  renderTour();
+  $("tourHint").textContent = "Erinnerung gelöscht.";
+}
+function initTour(){
+  if(tour) $("tourWhen").value = tour.start, $("tourOffset").value = tour.offset;
+  else{
+    const d = new Date(Date.now() + 86400000); d.setHours(10,0,0,0);
+    $("tourWhen").value = localIso(d);
+  }
+  $("tourSet").addEventListener("click",setTour);
+  $("tourIcs").addEventListener("click",downloadIcs);
+  $("tourClear").addEventListener("click",clearTour);
+  $("tourAlertClose").addEventListener("click",()=>{$("tourAlert").hidden = true;});
+  setInterval(checkTour,1000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden) checkTour();});
+  if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(()=>{});
+  renderTour();
+  checkTour();
 }
 
 function showTab(name){
@@ -869,9 +1193,10 @@ function showTab(name){
 /* ---------- Events ---------- */
 $("tabCatalog").addEventListener("click",()=>showTab("catalog"));
 $("tabRoute").addEventListener("click",()=>showTab("route"));
+$("routeFind").addEventListener("click",buildRoute);
 $("routeAddBtn").addEventListener("click",()=>{
   const v = $("routeSelect").value;
-  if(v && !route.includes(v)){route.push(v);routeChanged();}
+  if(v && !route.includes(v)){route.push(v);routeChanged(true);}
 });
 const toTop = $("toTop");
 window.addEventListener("scroll",()=>toTop.classList.toggle("show",window.scrollY > 400),{passive:true});
@@ -887,6 +1212,7 @@ $("printButton").addEventListener("click",printList);
 fillStoreOptions();
 renderProducts();
 renderCart();
+initTour();
 </script>
 </body>
 </html>
