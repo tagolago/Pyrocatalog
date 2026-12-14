@@ -260,32 +260,22 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
 
 <script src="daten/maerkte.js"></script>
 <script src="daten/action.js"></script>
-<script src="daten/aldi-nord.js"></script>
 <script src="daten/aldi-sud.js"></script>
-<script src="daten/centershop.js"></script>
 <script src="daten/edeka.js"></script>
-<script src="daten/famila.js"></script>
-<script src="daten/globus-baumarkt.js"></script>
-<script src="daten/hagebau.js"></script>
-<script src="daten/handelshof.js"></script>
-<script src="daten/jawoll.js"></script>
 <script src="daten/kaufland.js"></script>
 <script src="daten/lidl.js"></script>
-<script src="daten/muller.js"></script>
 <script src="daten/netto.js"></script>
 <script src="daten/norma.js"></script>
 <script src="daten/penny.js"></script>
-<script src="daten/posten-boerse.js"></script>
-<script src="daten/repo.js"></script>
 <script src="daten/rewe.js"></script>
-<script src="daten/sonder-preis.js"></script>
-<script src="daten/thomas-philipps.js"></script>
-<script src="daten/wreesmann.js"></script>
-<script src="daten/zimmermann.js"></script>
 <section id="printArea" aria-hidden="true"></section>
 
 <script>
-const META = (window.PYRO_META && window.PYRO_META.stores) || [];
+// Nur diese Filialen werden angezeigt (Reihenfolge wie hier).
+const WANTED = ["aldi-sud", "lidl", "edeka", "kaufland", "rewe", "norma", "penny", "netto", "action"];
+const META = ((window.PYRO_META && window.PYRO_META.stores) || [])
+  .filter(m=>WANTED.includes(m.key))
+  .sort((a,b)=>WANTED.indexOf(a.key) - WANTED.indexOf(b.key));
 const stores = META.map(m=>m.name).sort((a,b)=>a.localeCompare(b,"de"));
 
 // Produkte kommen aus den Dateien im Ordner "daten", Bilder aus dem Ordner "bilder".
