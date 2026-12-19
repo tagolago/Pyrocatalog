@@ -12,7 +12,7 @@
   "shots": 24,
   "caliber": "30",
   "duration": "33",
-  "imageVersion": 1795720193796,
+  "imageVersion": 1797518960533,
   "image": "bilder/709.webp"
  },
  {
@@ -28,7 +28,7 @@
   "caliber": "25 / 30",
   "duration": "28",
   "isNew": true,
-  "imageVersion": 1795720847514,
+  "imageVersion": 1797518822732,
   "image": "bilder/1328.webp"
  },
  {
@@ -41,7 +41,7 @@
   "oldPrice": null,
   "currentSeason": true,
   "caliber": "25",
-  "imageVersion": 1795720757073,
+  "imageVersion": 1797519667047,
   "image": "bilder/708.webp"
  },
  {
@@ -50,13 +50,13 @@
   "category": "Batterie",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
-  "oldPrice": 1.99,
+  "price": 1.99,
+  "oldPrice": null,
   "currentSeason": true,
   "shots": 16,
   "caliber": "14",
   "duration": "20",
-  "imageVersion": 1795720292612,
+  "imageVersion": 1797518981854,
   "image": "bilder/684.webp"
  },
  {
@@ -81,14 +81,20 @@
   "category": "Batterie",
   "class": "F2",
   "maker": "Nico",
-  "price": null,
+  "price": 11.99,
   "oldPrice": null,
   "currentSeason": true,
   "shots": 66,
   "caliber": "20",
   "duration": "40",
   "isNew": true,
-  "imageVersion": 1795721139970,
+  "deals": [
+   {
+    "price": 9.99,
+    "label": "mit Lidl Plus"
+   }
+  ],
+  "imageVersion": 1797518718639,
   "image": "bilder/1326.webp"
  },
  {
@@ -120,7 +126,7 @@
   "shots": 31,
   "caliber": "25",
   "duration": "35",
-  "imageVersion": 1795720405885,
+  "imageVersion": 1797519151433,
   "image": "bilder/17.webp"
  },
  {
@@ -151,7 +157,7 @@
   "caliber": "20",
   "duration": "50",
   "isNew": true,
-  "imageVersion": 1795764170809,
+  "imageVersion": 1797518506346,
   "image": "bilder/1324.webp"
  },
  {
@@ -160,13 +166,13 @@
   "category": "Batterie",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
+  "price": 2.99,
   "oldPrice": 2.49,
   "currentSeason": true,
   "shots": 16,
   "caliber": "14",
   "duration": "20",
-  "imageVersion": 1796585180103,
+  "imageVersion": 1797519007891,
   "image": "bilder/4.webp"
  },
  {
@@ -175,10 +181,10 @@
   "category": "Bombenrohr",
   "class": "F2",
   "maker": "Nico",
-  "price": null,
-  "oldPrice": 3.99,
+  "price": 3.99,
+  "oldPrice": null,
   "currentSeason": true,
-  "imageVersion": 1795720891992,
+  "imageVersion": 1797519838784,
   "image": "bilder/65.webp"
  },
  {
@@ -193,7 +199,7 @@
   "caliber": "25",
   "duration": "20",
   "isNew": true,
-  "imageVersion": 1795722785072,
+  "imageVersion": 1797518694709,
   "image": "bilder/1325.webp"
  },
  {
@@ -208,7 +214,7 @@
   "shots": 52,
   "caliber": "20",
   "duration": "45",
-  "imageVersion": 1795720369697,
+  "imageVersion": 1797519091268,
   "image": "bilder/27.webp"
  },
  {
@@ -255,7 +261,7 @@
   "shots": 48,
   "caliber": "20",
   "duration": "35",
-  "imageVersion": 1795720390545,
+  "imageVersion": 1797519128779,
   "image": "bilder/686.webp"
  },
  {
@@ -264,10 +270,16 @@
   "category": "Bombenrohr",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
-  "oldPrice": 3.99,
+  "price": 3.99,
+  "oldPrice": null,
   "currentSeason": true,
-  "imageVersion": 1795720561892,
+  "deals": [
+   {
+    "price": 2.99,
+    "label": "mit Lidl Plus"
+   }
+  ],
+  "imageVersion": 1797519353286,
   "image": "bilder/64.webp"
  },
  {
@@ -282,7 +294,7 @@
   "shots": 100,
   "caliber": "8",
   "duration": "38",
-  "imageVersion": 1796585213755,
+  "imageVersion": 1797519033060,
   "image": "bilder/6.webp"
  },
  {
@@ -305,12 +317,12 @@
   "category": "Verbund",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
-  "oldPrice": 19.99,
+  "price": 19.99,
+  "oldPrice": null,
   "currentSeason": true,
   "shots": 148,
   "duration": "60",
-  "imageVersion": 1795720527246,
+  "imageVersion": 1797519294238,
   "image": "bilder/687.webp"
  },
  {
@@ -373,7 +385,7 @@
   "oldPrice": null,
   "currentSeason": true,
   "duration": "55",
-  "imageVersion": 1795720589581,
+  "imageVersion": 1797519412984,
   "image": "bilder/706.webp"
  },
  {
@@ -430,7 +442,7 @@
   "price": 27.99,
   "oldPrice": 26.99,
   "currentSeason": true,
-  "imageVersion": 1795720805444,
+  "imageVersion": 1797519779621,
   "image": "bilder/51.webp"
  },
  {
@@ -446,7 +458,7 @@
   "caliber": "20",
   "duration": "40",
   "isNew": true,
-  "imageVersion": 1795764120786,
+  "imageVersion": 1797518799111,
   "image": "bilder/1327.webp"
  },
  {
@@ -474,7 +486,7 @@
   "shots": 25,
   "caliber": "20",
   "duration": "25",
-  "imageVersion": 1795720671190,
+  "imageVersion": 1797519568505,
   "image": "bilder/705.webp"
  },
  {
@@ -500,7 +512,7 @@
   "currentSeason": true,
   "caliber": "18",
   "duration": "70",
-  "imageVersion": 1795720697345,
+  "imageVersion": 1797519588557,
   "image": "bilder/41.webp"
  },
  {
@@ -560,13 +572,19 @@
   "category": "Verbund",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
+  "price": 29.99,
   "oldPrice": 26.99,
   "currentSeason": true,
   "shots": 82,
   "caliber": "20",
   "duration": "75",
-  "imageVersion": 1795720713041,
+  "deals": [
+   {
+    "price": 24.99,
+    "label": "mit Lidl Plus"
+   }
+  ],
+  "imageVersion": 1797519618164,
   "image": "bilder/32.webp"
  },
  {
@@ -575,13 +593,13 @@
   "category": "Batterie",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
-  "oldPrice": 7.99,
+  "price": 7.99,
+  "oldPrice": null,
   "currentSeason": true,
   "shots": 54,
   "caliber": "15",
   "duration": "30",
-  "imageVersion": 1796585280987,
+  "imageVersion": 1797519057207,
   "image": "bilder/9.webp"
  },
  {
@@ -596,7 +614,7 @@
   "shots": 25,
   "caliber": "30",
   "duration": "44",
-  "imageVersion": 1795720214986,
+  "imageVersion": 1797518935415,
   "image": "bilder/704.webp"
  },
  {
@@ -611,7 +629,7 @@
   "shots": 86,
   "caliber": "25 / 30",
   "duration": "83",
-  "imageVersion": 1795720171570,
+  "imageVersion": 1797518851836,
   "image": "bilder/710.webp"
  },
  {
@@ -651,7 +669,7 @@
   "price": 13.99,
   "oldPrice": null,
   "currentSeason": true,
-  "imageVersion": 1795720788119,
+  "imageVersion": 1797519760746,
   "image": "bilder/48.webp"
  },
  {
@@ -666,7 +684,7 @@
   "shots": 12,
   "caliber": "25",
   "duration": "25",
-  "imageVersion": 1795720236791,
+  "imageVersion": 1797518907576,
   "image": "bilder/703.webp"
  },
  {
@@ -695,7 +713,7 @@
   "shots": 30,
   "caliber": "25",
   "duration": "30",
-  "imageVersion": 1795720474338,
+  "imageVersion": 1797519204821,
   "image": "bilder/20.webp"
  },
  {
@@ -704,12 +722,18 @@
   "category": "Verbund",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
-  "oldPrice": 54.99,
+  "price": 54.99,
+  "oldPrice": null,
   "currentSeason": true,
   "shots": 93,
   "duration": "110",
-  "imageVersion": 1795720549687,
+  "deals": [
+   {
+    "price": 49.99,
+    "label": "mit Lidl Plus"
+   }
+  ],
+  "imageVersion": 1797519329192,
   "image": "bilder/34.webp"
  },
  {
@@ -762,12 +786,12 @@
   "category": "Sortiment",
   "class": "F2",
   "maker": "Nico",
-  "price": null,
+  "price": 4.99,
   "oldPrice": null,
   "currentSeason": true,
   "shots": 93,
   "isNew": true,
-  "imageVersion": 1796584216711,
+  "imageVersion": 1797518474036,
   "image": "bilder/1323.webp"
  },
  {
@@ -793,13 +817,13 @@
   "category": "Batterie",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
-  "oldPrice": 12.99,
+  "price": 12.99,
+  "oldPrice": null,
   "currentSeason": true,
   "shots": 13,
   "caliber": "30",
   "duration": "25",
-  "imageVersion": 1795720512466,
+  "imageVersion": 1797519252224,
   "image": "bilder/13.webp"
  },
  {
@@ -808,10 +832,10 @@
   "category": "Raketen",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
-  "oldPrice": 8.88,
+  "price": 8.88,
+  "oldPrice": null,
   "currentSeason": true,
-  "imageVersion": 1795720846078,
+  "imageVersion": 1797519811469,
   "image": "bilder/44.webp"
  },
  {
@@ -820,13 +844,19 @@
   "category": "Batterie",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
+  "price": 17.99,
   "oldPrice": 16.99,
   "currentSeason": true,
   "shots": 18,
   "caliber": "30",
   "duration": "30",
-  "imageVersion": 1795720495100,
+  "deals": [
+   {
+    "price": 14.99,
+    "label": "mit Lidl Plus"
+   }
+  ],
+  "imageVersion": 1797519230477,
   "image": "bilder/16.webp"
  },
  {
@@ -881,11 +911,11 @@
   "category": "Fontäne",
   "class": "F2",
   "maker": "Weco",
-  "price": null,
-  "oldPrice": 6.99,
+  "price": 6.99,
+  "oldPrice": null,
   "currentSeason": true,
   "duration": "50",
-  "imageVersion": 1795720653665,
+  "imageVersion": 1797519547407,
   "image": "bilder/42.webp"
  },
  {
@@ -933,7 +963,7 @@
   "price": 19.99,
   "oldPrice": null,
   "currentSeason": true,
-  "imageVersion": 1795720744482,
+  "imageVersion": 1797519643723,
   "image": "bilder/50.webp"
  },
  {
@@ -947,7 +977,7 @@
   "currentSeason": true,
   "caliber": "22",
   "duration": "45",
-  "imageVersion": 1795720608862,
+  "imageVersion": 1797519523961,
   "image": "bilder/40.webp"
  },
  {

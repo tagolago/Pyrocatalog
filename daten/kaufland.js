@@ -70,7 +70,7 @@
   "caliber": "30",
   "duration": "115",
   "isNew": true,
-  "imageVersion": 1796461597051,
+  "imageVersion": 1797061559022,
   "image": "bilder/1400.webp"
  },
  {
@@ -145,7 +145,13 @@
   "caliber": "25",
   "duration": "70",
   "imageVersion": 1796455232949,
-  "image": "bilder/717.webp"
+  "image": "bilder/717.webp",
+  "deals": [
+   {
+    "price": 111.0,
+    "label": "mit Kaufland Card XTRA"
+   }
+  ]
  },
  {
   "id": 716,
@@ -159,7 +165,7 @@
   "shots": 156,
   "caliber": "25",
   "duration": "95",
-  "imageVersion": 1796587807797,
+  "imageVersion": 1797061419877,
   "image": "bilder/716.webp"
  },
  {
@@ -253,7 +259,7 @@
   "shots": 53,
   "caliber": "25",
   "duration": "55",
-  "imageVersion": 1796587862665,
+  "imageVersion": 1797061486067,
   "image": "bilder/713.webp"
  },
  {
@@ -311,7 +317,13 @@
   "duration": "40",
   "isNew": true,
   "imageVersion": 1796587565120,
-  "image": "bilder/1397.webp"
+  "image": "bilder/1397.webp",
+  "deals": [
+   {
+    "price": 39.99,
+    "label": "mit Kaufland Card XTRA"
+   }
+  ]
  },
  {
   "id": 723,
@@ -618,7 +630,13 @@
   "oldPrice": null,
   "currentSeason": true,
   "imageVersion": 1796455344868,
-  "image": "bilder/426.webp"
+  "image": "bilder/426.webp",
+  "deals": [
+   {
+    "price": 29.99,
+    "label": "mit Kaufland Card XTRA"
+   }
+  ]
  },
  {
   "id": 715,
@@ -657,7 +675,13 @@
   "currentSeason": true,
   "duration": "50",
   "imageVersion": 1796458868305,
-  "image": "bilder/454.webp"
+  "image": "bilder/454.webp",
+  "deals": [
+   {
+    "price": 6.99,
+    "label": "Prospektpreis"
+   }
+  ]
  },
  {
   "id": 728,
@@ -713,7 +737,7 @@
   "shots": 195,
   "caliber": "20",
   "duration": "125",
-  "imageVersion": 1796455428634,
+  "imageVersion": 1797061339512,
   "image": "bilder/806.webp"
  },
  {

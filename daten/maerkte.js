@@ -2,35 +2,48 @@
 window.PYRO_META = {
  "season": "2026/27",
  "source": "https://discounterfeuerwerk.de/",
- "updated": "2026-12-08T13:57Z",
+ "updated": "2026-12-19T06:39Z",
  "stores": [
   {
    "key": "lidl",
    "name": "Lidl",
    "season": "2026/27",
    "currentSeason": true,
-   "count": 67
+   "count": 67,
+   "basket": {
+    "label": "Lidl Plus",
+    "steps": [
+     [
+      50,
+      5
+     ],
+     [
+      100,
+      10
+     ]
+    ]
+   }
   },
   {
    "key": "aldi-nord",
    "name": "Aldi Nord",
-   "season": "2025/26",
-   "currentSeason": false,
-   "count": 37
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 30
   },
   {
    "key": "aldi-sud",
    "name": "Aldi Süd",
    "season": "2026/27",
    "currentSeason": true,
-   "count": 33
+   "count": 32
   },
   {
    "key": "centershop",
    "name": "Centershop",
-   "season": "2025/26",
-   "currentSeason": false,
-   "count": 154
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 146
   },
   {
    "key": "netto",
@@ -40,11 +53,46 @@ window.PYRO_META = {
    "count": 61
   },
   {
+   "key": "netto-scottie",
+   "name": "Netto Scottie",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 40
+  },
+  {
+   "key": "norma",
+   "name": "Norma",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 61
+  },
+  {
+   "key": "penny",
+   "name": "Penny",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 36
+  },
+  {
    "key": "thomas-philipps",
    "name": "Thomas Philipps",
    "season": "2026/27",
    "currentSeason": true,
-   "count": 16
+   "count": 59
+  },
+  {
+   "key": "posten-boerse",
+   "name": "Posten Börse",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 76
+  },
+  {
+   "key": "sonder-preis",
+   "name": "Sonderpreis Baumarkt",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 28
   },
   {
    "key": "kaufland",
@@ -54,60 +102,25 @@ window.PYRO_META = {
    "count": 59
   },
   {
-   "key": "penny",
-   "name": "Penny",
-   "season": "2025/26",
-   "currentSeason": false,
-   "count": 47
-  },
-  {
-   "key": "norma",
-   "name": "Norma",
-   "season": "2025/26",
-   "currentSeason": false,
-   "count": 61
-  },
-  {
-   "key": "posten-boerse",
-   "name": "Posten Börse",
-   "season": "2025/26",
-   "currentSeason": false,
-   "count": 63
-  },
-  {
-   "key": "sonder-preis",
-   "name": "Sonderpreis Baumarkt",
-   "season": "2026/27",
-   "currentSeason": true,
-   "count": 43
-  },
-  {
    "key": "wreesmann",
    "name": "Wreesmann",
    "season": "2026/27",
    "currentSeason": true,
-   "count": 67
+   "count": 83
   },
   {
    "key": "jawoll",
    "name": "Jawoll",
-   "season": "2025/26",
-   "currentSeason": false,
-   "count": 32
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 34
   },
   {
    "key": "zimmermann",
    "name": "Zimmermann",
-   "season": "2025/26",
-   "currentSeason": false,
-   "count": 89
-  },
-  {
-   "key": "repo",
-   "name": "Repo",
    "season": "2026/27",
    "currentSeason": true,
-   "count": 18
+   "count": 91
   },
   {
    "key": "hagebau",
@@ -115,6 +128,20 @@ window.PYRO_META = {
    "season": "2026/27",
    "currentSeason": true,
    "count": 24
+  },
+  {
+   "key": "repo",
+   "name": "Repo",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 28
+  },
+  {
+   "key": "toom",
+   "name": "Toom",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 27
   },
   {
    "key": "handelshof",
@@ -129,6 +156,27 @@ window.PYRO_META = {
    "season": "2025/26",
    "currentSeason": false,
    "count": 56
+  },
+  {
+   "key": "kruemet",
+   "name": "Kruemet",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 63
+  },
+  {
+   "key": "trinkgut",
+   "name": "Trinkgut",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 18
+  },
+  {
+   "key": "mac-geiz",
+   "name": "Mac Geiz",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 19
   },
   {
    "key": "globus-baumarkt",
@@ -152,11 +200,18 @@ window.PYRO_META = {
    "count": 24
   },
   {
+   "key": "v-markt",
+   "name": "V-Markt",
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 40
+  },
+  {
    "key": "muller",
    "name": "Müller",
-   "season": "2025/26",
-   "currentSeason": false,
-   "count": 16
+   "season": "2026/27",
+   "currentSeason": true,
+   "count": 12
   },
   {
    "key": "action",
