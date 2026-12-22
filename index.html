@@ -126,6 +126,15 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
 .store-head{margin:18px 0 0;padding-bottom:6px;border-bottom:2px solid var(--accent);color:#8bb3ff;font-size:1.05rem}
 .store-sum{display:flex;justify-content:space-between;gap:10px;padding:10px 0 4px;font-weight:800}
 .store-sum small{display:block;color:var(--muted);font-weight:400}
+.store-line{display:flex;justify-content:space-between;gap:10px;padding:4px 0;color:var(--muted);font-size:.92rem}
+.store-line.disc{color:#5be0a0}
+.plus-box{margin:4px 0 10px;padding:12px;border:1px solid var(--border);border-radius:11px;background:var(--panel2);font-size:.9rem}
+.plus-box label{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:6px}
+.plus-box input{width:20px;height:20px}
+.plus-box p{margin:4px 0 0;color:var(--muted)}
+.plus-box p.next{color:#8bb3ff}
+.grand-total{margin:18px 0 6px;padding:14px;border-radius:12px;background:var(--panel2);border:1px solid var(--border);display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:1.15rem;font-weight:800}
+.grand-total small{display:block;color:var(--muted);font-size:.8rem;font-weight:400}
 .list-footer{padding-top:14px;background:var(--panel)}
 .list-total{margin:0 0 14px;font-size:1.15rem;font-weight:800}
 .list-footer-actions{display:flex;gap:9px}
@@ -166,6 +175,7 @@ button.near{font:inherit;font-size:.92rem;cursor:pointer}
  #printArea .pstore{margin:0 0 22px;break-inside:avoid}
  #printArea .pstore h2{margin:0 0 6px;font-size:14pt}
  #printArea .ptotal{margin:10px 0 0;text-align:right;font-size:14pt;font-weight:700;break-inside:avoid}
+ #printArea .pgrand{margin:16px 0 0;padding-top:8px;border-top:2px solid #000;text-align:right;font-size:16pt;font-weight:800;break-inside:avoid}
  #printArea .pnote{margin:4px 0 0;text-align:right;color:#555;font-size:9pt}
 }
 </style>
@@ -312,6 +322,18 @@ let limit = 60;
 let route = [];
 try{route = JSON.parse(localStorage.getItem("pyroRoute") || "[]").filter(st=>stores.includes(st));}catch(e){route = [];}
 const cart = new Map();
+
+/* Lidl Plus: Sonderpreise und Rabattstaffel */
+const LIDL_PLUS_PRICES = {"The New Beastmaster":14.99};
+const LIDL_TIERS = [[100,0.10],[50,0.05]];      // ab Warenwert -> Rabatt
+let lidlPlus = true;
+try{lidlPlus = localStorage.getItem("pyroLidlPlus") !== "0";}catch(e){}
+function unitPrice(item,store){
+  const p = item.product.price;
+  if(p == null) return null;
+  const plus = LIDL_PLUS_PRICES[item.product.name];
+  return (store === "Lidl" && lidlPlus && plus != null) ? Math.min(p,plus) : p;
+}
 
 const formatPrice = v => new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(v);
 
@@ -617,14 +639,22 @@ function stopLabel(store){
   return i >= 0 ? (i + 1) + ". " + store : store;
 }
 
-function storeSum(entries){
+function storeSum(entries,store){
   let total = 0, missing = false;
   for(const [,item] of entries){
-    if(item.product.price == null) missing = true;
-    else total += item.product.price * item.quantity;
+    const up = unitPrice(item,store);
+    if(up == null) missing = true;
+    else total += up * item.quantity;
   }
-  return {total,missing};
+  let pct = 0;
+  if(store === "Lidl" && lidlPlus){
+    const t = LIDL_TIERS.find(([min])=>total >= min);
+    if(t) pct = t[1];
+  }
+  const discount = Math.round(total * pct * 100) / 100;
+  return {total,missing,pct,discount,payable:total - discount};
 }
+const pctText = x => Math.round(x*100) + " %";
 
 function renderCart(){
   listItems.replaceChildren();
@@ -643,6 +673,35 @@ function renderCart(){
     head.textContent = stopLabel(store);
     listItems.appendChild(head);
 
+    if(store === "Lidl"){
+      const box = document.createElement("div");
+      box.className = "plus-box";
+      const lab = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = lidlPlus;
+      cb.addEventListener("change",()=>{
+        lidlPlus = cb.checked;
+        try{localStorage.setItem("pyroLidlPlus",lidlPlus ? "1" : "0");}catch(e){}
+        renderCart();
+      });
+      lab.append(cb,document.createTextNode("Ich nutze die Lidl Plus App"));
+      const info = document.createElement("p");
+      info.textContent = "Mit Lidl Plus: ab 50 € Einkauf 5 % Rabatt, ab 100 € 10 % Rabatt.";
+      box.append(lab,info);
+      if(lidlPlus){
+        const cur = storeSum(entries,store).total;
+        const nxt = [...LIDL_TIERS].reverse().find(([min])=>cur < min);
+        if(nxt){
+          const n = document.createElement("p");
+          n.className = "next";
+          n.textContent = "Noch " + formatPrice(nxt[0] - cur) + " bis " + pctText(nxt[1]) + " Rabatt.";
+          box.appendChild(n);
+        }
+      }
+      listItems.appendChild(box);
+    }
+
     for(const [id,item] of entries){
       count += item.quantity;
 
@@ -654,7 +713,12 @@ function renderCart(){
       const t = document.createElement("strong");
       t.textContent = item.quantity + " × " + item.name;
       const d = document.createElement("small");
-      d.textContent = item.product.price == null ? "Preis folgt" : formatPrice(item.product.price) + " pro Stück";
+      const up = unitPrice(item,store);
+      if(up == null) d.textContent = "Preis folgt";
+      else if(up < item.product.price) d.textContent = formatPrice(up) + " pro Stück mit Lidl Plus (statt " + formatPrice(item.product.price) + ")";
+      else d.textContent = formatPrice(up) + " pro Stück";
+      if(store === "Lidl" && !lidlPlus && LIDL_PLUS_PRICES[item.product.name] != null && item.product.price != null)
+        d.textContent += " · mit Lidl Plus " + formatPrice(LIDL_PLUS_PRICES[item.product.name]);
       info.append(t,d);
 
       const rm = document.createElement("button");
@@ -693,7 +757,19 @@ function renderCart(){
       listItems.appendChild(row);
     }
 
-    const {total,missing} = storeSum(entries);
+    const {total,missing,pct,discount,payable} = storeSum(entries,store);
+    if(discount > 0){
+      const mkLine = (txt,val,cls)=>{
+        const l = document.createElement("div");
+        l.className = "store-line" + (cls ? " " + cls : "");
+        const x = document.createElement("span"); x.textContent = txt;
+        const y = document.createElement("span"); y.textContent = val;
+        l.append(x,y);
+        listItems.appendChild(l);
+      };
+      mkLine("Zwischensumme",formatPrice(total));
+      mkLine("Lidl Plus Rabatt (" + pctText(pct) + ")","− " + formatPrice(discount),"disc");
+    }
     const sum = document.createElement("div");
     sum.className = "store-sum";
     const label = document.createElement("span");
@@ -704,9 +780,35 @@ function renderCart(){
       label.appendChild(sm);
     }
     const val = document.createElement("span");
-    val.textContent = formatPrice(total);
+    val.textContent = formatPrice(payable);
     sum.append(label,val);
     listItems.appendChild(sum);
+  }
+
+  if(cart.size > 0){
+    let grand = 0, anyMissing = false, anyDisc = false;
+    for(const [st,entries] of groupByStore()){
+      const r = storeSum(entries,st);
+      grand += r.payable;
+      anyMissing = anyMissing || r.missing;
+      anyDisc = anyDisc || r.discount > 0;
+    }
+    const g = document.createElement("div");
+    g.className = "grand-total";
+    const gl = document.createElement("span");
+    gl.textContent = "Gesamtbudget aller Filialen";
+    const notes = [];
+    if(anyDisc) notes.push("inkl. Lidl Plus Rabatt");
+    if(anyMissing) notes.push("ohne Artikel mit „Preis folgt“");
+    if(notes.length){
+      const sm = document.createElement("small");
+      sm.textContent = notes.join(" · ");
+      gl.appendChild(sm);
+    }
+    const gv = document.createElement("span");
+    gv.textContent = formatPrice(grand);
+    g.append(gl,gv);
+    listItems.appendChild(g);
   }
 
   cartCount.textContent = count;
@@ -747,7 +849,7 @@ function buildPrintArea(){
 
     const body = table.createTBody();
     for(const [,item] of entries){
-      const price = item.product.price;
+      const price = unitPrice(item,store);
       const row = body.insertRow();
       row.insertCell().textContent = item.name;
 
@@ -764,11 +866,18 @@ function buildPrintArea(){
       c4.textContent = price == null ? "–" : formatPrice(price * item.quantity);
     }
 
-    const {total,missing} = storeSum(entries);
+    const {total,missing,pct,discount,payable} = storeSum(entries,store);
     const t = document.createElement("p");
     t.className = "ptotal";
-    t.textContent = "Summe " + store + ": " + formatPrice(total);
-    box.append(h2,table,t);
+    t.textContent = "Summe " + store + ": " + formatPrice(payable);
+    box.append(h2,table);
+    if(discount > 0){
+      const dn = document.createElement("p");
+      dn.className = "pnote";
+      dn.textContent = "Zwischensumme " + formatPrice(total) + " · Lidl Plus Rabatt (" + pctText(pct) + ") − " + formatPrice(discount);
+      box.appendChild(dn);
+    }
+    box.appendChild(t);
 
     if(missing){
       const n = document.createElement("p");
@@ -778,6 +887,13 @@ function buildPrintArea(){
     }
     content.appendChild(box);
   }
+
+  let grand = 0;
+  for(const [st,entries] of groupByStore()) grand += storeSum(entries,st).payable;
+  const gp = document.createElement("p");
+  gp.className = "pgrand";
+  gp.textContent = "Gesamtbudget aller Filialen: " + formatPrice(grand);
+  content.appendChild(gp);
 
   const wrap = document.createElement("table");
   wrap.className = "pwrap";
